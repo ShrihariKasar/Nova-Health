@@ -1,0 +1,16 @@
+/*
+ * Client onboarding screens (sign-in page, onboarding side panel). HMS design bible 19.1 / 19.10: the shared tokens and
+ * keyframes come from components/hms/hms.css; only what those screens add is here. Opacity and transform only.
+ */
+@keyframes hms-side-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+.hms-side-backdrop { animation: hms-backdrop 150ms ease-out both; }
+.hms-side-panel { animation: hms-side-in 160ms ease-out both; }
+.hms-signin-card { animation: hms-fade-in 160ms ease-out both; }
+.hms-signin-shake { animation: hms-shake 200ms ease-out 1; }
+.hms-signin input:focus-visible { border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+.hms-signin-choice:hover { background: #f8fafc; }
+.hms-signin-choice:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hms-side-backdrop, .hms-side-panel, .hms-signin-card, .hms-signin-shake { animation: none !important; }
+}

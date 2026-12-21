@@ -1,0 +1,100 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path('overview/', views.OverviewView.as_view(), name='hr-overview'),
+    path('workers/', views.WorkersView.as_view(), name='hr-workers'),
+    path('workers/<uuid:pk>/', views.WorkerDetailView.as_view(), name='hr-worker'),
+    path('workers/<uuid:pk>/identity/', views.IdentityView.as_view(), name='hr-identity'),
+    path('workers/<uuid:pk>/bank/', views.BankView.as_view(), name='hr-bank'),
+    # Phase 2 sub-paths on worker (before generic <str:action>)
+    path('workers/<uuid:pk>/documents/', views.WorkerDocumentsView.as_view(), name='hr-worker-documents'),
+    path('workers/<uuid:pk>/onboarding/', views.WorkerOnboardingView.as_view(), name='hr-worker-onboarding'),
+    path('workers/<uuid:pk>/onboarding/complete/', views.OnboardingCompleteView.as_view(), name='hr-worker-onboarding-complete'),
+    path('workers/<uuid:pk>/<str:action>/', views.WorkerActionView.as_view(), name='hr-worker-action'),
+    path('documents/<uuid:pk>/withdraw/', views.WorkerDocumentWithdrawView.as_view(), name='hr-document-withdraw'),
+    path('onboarding/', views.OnboardingPipelineView.as_view(), name='hr-onboarding-pipeline'),
+    path('onboarding/tasks/<uuid:pk>/', views.OnboardingTaskView.as_view(), name='hr-onboarding-task'),
+    path('joining-requests/', views.JoiningRequestsView.as_view(), name='hr-joining-requests'),
+    path('sync-profiles/', views.SyncStaffProfilesView.as_view(), name='hr-sync-profiles'),
+    path('authority/', views.AuthorityView.as_view(), name='hr-authority'),
+    path('logins/', views.LoginsView.as_view(), name='hr-logins'),
+    path('missing/', views.MissingView.as_view(), name='hr-missing'),
+    # Phase 3: Employee Self-Service (ESS)
+    path('me/', views.SelfServiceSummaryView.as_view(), name='hr-me'),
+    path('me/leave-requests/', views.SelfServiceLeaveView.as_view(), name='hr-me-leave'),
+    path('me/leave-requests/<uuid:pk>/withdraw/', views.SelfServiceLeaveWithdrawView.as_view(), name='hr-me-leave-withdraw'),
+    path('me/documents/', views.SelfServiceDocumentView.as_view(), name='hr-me-documents'),
+    # Phase 3: Leave Engine & Holidays
+    path('leave/types/', views.LeaveTypesView.as_view(), name='hr-leave-types'),
+    path('leave/holidays/', views.HospitalHolidaysView.as_view(), name='hr-leave-holidays'),
+    path('leave/escalations/', views.EscalatedLeaveRequestsView.as_view(), name='hr-leave-escalations'),
+    path('leave/escalations/<uuid:pk>/decide/', views.DecideEscalatedLeaveView.as_view(), name='hr-leave-escalations-decide'),
+    path('leave/balances/', views.LeaveBalancesOverviewView.as_view(), name='hr-leave-balances'),
+    # Phase 4: Attendance & Workforce Tracking
+    path('me/attendance/', views.SelfServiceAttendanceView.as_view(), name='hr-me-attendance'),
+    path('me/attendance/check-in/', views.SelfServiceCheckInView.as_view(), name='hr-me-check-in'),
+    path('me/attendance/check-out/', views.SelfServiceCheckOutView.as_view(), name='hr-me-check-out'),
+    path('me/attendance/corrections/', views.SelfServiceCorrectionView.as_view(), name='hr-me-attendance-corrections'),
+    path('attendance/sheet/', views.DailyAttendanceSheetView.as_view(), name='hr-attendance-sheet'),
+    path('attendance/corrections/', views.AttendanceCorrectionsView.as_view(), name='hr-attendance-corrections'),
+    path('attendance/corrections/<uuid:pk>/decide/', views.DecideAttendanceCorrectionView.as_view(), name='hr-attendance-corrections-decide'),
+    path('attendance/shifts/', views.ShiftTimingsView.as_view(), name='hr-attendance-shifts'),
+    # Phase 5: Credentials & Compliance
+    path('credentials/types/', views.CredentialTypesView.as_view(), name='hr-credential-types'),
+    path('credentials/compliance/', views.CredentialComplianceView.as_view(), name='hr-credential-compliance'),
+    path('credentials/verifications/', views.CredentialVerificationsView.as_view(), name='hr-credential-verifications'),
+    path('credentials/verifications/<uuid:pk>/decide/', views.DecideCredentialVerificationView.as_view(), name='hr-credential-verifications-decide'),
+    path('credentials/', views.StaffCredentialsAdminView.as_view(), name='hr-credentials-admin'),
+    path('me/credentials/', views.MyCredentialsView.as_view(), name='hr-me-credentials'),
+    # Phase 6: Recruitment & Workforce Planning
+    path('recruitment/requisitions/', views.JobRequisitionsView.as_view(), name='hr-recruitment-requisitions'),
+    path('recruitment/requisitions/<uuid:pk>/sanction/', views.SanctionJobRequisitionView.as_view(), name='hr-recruitment-requisition-sanction'),
+    path('recruitment/candidates/', views.JobCandidatesView.as_view(), name='hr-recruitment-candidates'),
+    path('recruitment/applications/<uuid:pk>/stage/', views.CandidateStageView.as_view(), name='hr-recruitment-application-stage'),
+    path('recruitment/applications/<uuid:pk>/interviews/', views.InterviewEvaluationView.as_view(), name='hr-recruitment-application-interviews'),
+    path('recruitment/applications/<uuid:pk>/offer/', views.JobOfferView.as_view(), name='hr-recruitment-application-offer'),
+    path('recruitment/offers/<uuid:pk>/decide/', views.DecideJobOfferView.as_view(), name='hr-recruitment-offer-decide'),
+    path('recruitment/applications/<uuid:pk>/onboard/', views.OnboardCandidateView.as_view(), name='hr-recruitment-application-onboard'),
+    path('recruitment/overview/', views.RecruitmentOverviewView.as_view(), name='hr-recruitment-overview'),
+    # Phase 7: Exit, Clearance & Access Revocation
+    path('exits/', views.WorkerExitsView.as_view(), name='hr-exits'),
+    path('exits/overview/', views.ExitOverviewView.as_view(), name='hr-exit-overview'),
+    path('exits/<uuid:pk>/', views.WorkerExitDetailView.as_view(), name='hr-exit-detail'),
+    path('exits/clearances/<uuid:pk>/', views.DepartmentClearanceView.as_view(), name='hr-exit-clearance'),
+    path('exits/<uuid:pk>/interview/', views.ExitInterviewView.as_view(), name='hr-exit-interview'),
+    path('exits/<uuid:pk>/revoke/', views.RevokeAndCloseExitView.as_view(), name='hr-exit-revoke'),
+    path('exits/<uuid:pk>/withdraw/', views.WithdrawExitView.as_view(), name='hr-exit-withdraw'),
+    # Phase 8: Compensation, Payroll Runs, Payslips & GL Sync
+    path('compensation/structures/', views.WorkerSalaryStructuresView.as_view(), name='hr-compensation-structures'),
+    path('compensation/structures/<uuid:worker_id>/', views.WorkerSalaryStructureDetailView.as_view(), name='hr-compensation-structure-detail'),
+    path('payroll/periods/', views.PayrollPeriodsView.as_view(), name='hr-payroll-periods'),
+    path('payroll/runs/', views.PayrollRunsView.as_view(), name='hr-payroll-runs'),
+    path('payroll/runs/<uuid:pk>/', views.PayrollRunDetailView.as_view(), name='hr-payroll-run-detail'),
+    path('payroll/runs/<uuid:pk>/review/', views.ReviewPayrollRunView.as_view(), name='hr-payroll-run-review'),
+    path('payroll/runs/<uuid:pk>/approve-and-post/', views.ApproveAndPostPayrollView.as_view(), name='hr-payroll-run-approve-post'),
+    path('payroll/overview/', views.PayrollOverviewView.as_view(), name='hr-payroll-overview'),
+    path('payroll/payslips/<uuid:pk>/', views.PayslipDetailView.as_view(), name='hr-payroll-payslip-detail'),
+    path('me/payslips/', views.MyPayslipsView.as_view(), name='hr-me-payslips'),
+    # Phase 9: Performance Appraisal, Training & CME, Workforce Analytics
+    path('appraisals/cycles/', views.AppraisalCyclesView.as_view(), name='hr-appraisal-cycles'),
+    path('appraisals/cycles/<uuid:pk>/status/', views.AppraisalCycleStatusView.as_view(), name='hr-appraisal-cycle-status'),
+    path('appraisals/cycles/<uuid:pk>/initialize/', views.AppraisalCycleInitView.as_view(), name='hr-appraisal-cycle-init'),
+    path('appraisals/', views.WorkerAppraisalsView.as_view(), name='hr-worker-appraisals'),
+    path('appraisals/<uuid:pk>/', views.WorkerAppraisalDetailView.as_view(), name='hr-worker-appraisal-detail'),
+    path('appraisals/<uuid:pk>/submit-self/', views.SubmitSelfAppraisalView.as_view(), name='hr-appraisal-submit-self'),
+    path('appraisals/<uuid:pk>/submit-review/', views.SubmitManagerReviewView.as_view(), name='hr-appraisal-submit-review'),
+    path('appraisals/<uuid:pk>/finalize/', views.FinalizeAppraisalView.as_view(), name='hr-appraisal-finalize'),
+    path('me/appraisals/', views.MyAppraisalsView.as_view(), name='hr-me-appraisals'),
+    path('trainings/programs/', views.TrainingProgramsView.as_view(), name='hr-training-programs'),
+    path('trainings/sessions/', views.TrainingSessionsView.as_view(), name='hr-training-sessions'),
+    path('trainings/enrollments/', views.TrainingEnrollmentsView.as_view(), name='hr-training-enrollments'),
+    path('trainings/enrollments/<uuid:pk>/certify/', views.TrainingEnrollmentCertifyView.as_view(), name='hr-training-enrollment-certify'),
+    path('me/trainings/', views.MyTrainingsView.as_view(), name='hr-me-trainings'),
+    path('analytics/', views.WorkforceAnalyticsView.as_view(), name='hr-workforce-analytics'),
+]
+
+
+
+

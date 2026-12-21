@@ -1,0 +1,20 @@
+# Render Blueprint: the Django backend, using Supabase as its database.
+# In Render: New → Blueprint → pick this repo. Then set DATABASE_URL (Supabase "Session pooler" URI) when asked.
+services:
+  - type: web
+    name: north-hospital-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput
+    startCommand: gunicorn core.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATABASE_URL
+        sync: false          # paste the Supabase session pooler URI in the Render dashboard (never in git)
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"

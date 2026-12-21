@@ -1,0 +1,67 @@
+/* The pages before sign-in (AuthLayout.tsx; docs/HEALTHRAY_GAP.md section 27): brand panel + form card.
+ * Design tokens only (styles/tokens.css); the same for everyone, old look or new. */
+
+.hms-auth {
+  min-height: 100vh; display: grid; grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  background: var(--page); color: var(--text); font-family: var(--font-ui); font-size: 14px;
+}
+
+/* brand panel */
+.hms-auth-brand {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
+  padding: 40px 48px; color: var(--on-primary);
+  background: linear-gradient(160deg, var(--primary-strong) 0%, var(--primary) 100%);
+}
+.hms-auth-brand::before,
+.hms-auth-brand::after {   /* two soft rings: decoration only */
+  content: ''; position: absolute; border-radius: var(--r-full); border: 1px solid var(--on-primary-chip-border);
+  background: var(--on-primary-chip-bg); pointer-events: none;
+}
+.hms-auth-brand::before { width: 420px; height: 420px; right: -160px; bottom: -140px; opacity: 0.5; }
+.hms-auth-brand::after { width: 220px; height: 220px; right: 80px; top: -90px; opacity: 0.35; }
+.hms-auth-brand > * { position: relative; }
+
+.hms-auth-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.hms-auth-mark { display: inline-flex; padding: 4px; border-radius: var(--r-md); background: var(--surface); flex-shrink: 0; }
+.hms-auth-title { display: block; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hms-auth-sub { display: block; font-size: 12px; opacity: 0.9; }
+
+.hms-auth-pitch { max-width: 440px; }
+.hms-auth-promise { margin: 0 0 24px; font-size: 28px; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; }
+.hms-auth-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.hms-auth-points li { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.5; }
+.hms-auth-icon {
+  width: 36px; height: 36px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--r-md); background: var(--on-primary-chip-bg); border: 1px solid var(--on-primary-chip-border);
+}
+.hms-auth-foot { margin: 0; font-size: 12px; opacity: 0.9; }
+
+/* form side */
+.hms-auth-main { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 32px 24px; min-width: 0; }
+.hms-auth-foot-narrow { display: none; margin: 0; font-size: 12px; color: var(--text-muted); text-align: center; }
+
+/* "New hospital? Register your hospital" / "Joining a hospital? Request access" */
+.hms-auth-links { display: flex; flex-direction: column; gap: 0; padding-top: 12px; border-top: 1px solid var(--divider); font-size: 13px; color: var(--text-secondary); text-align: center; }
+.hms-auth-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; border-radius: var(--r-sm);
+  color: var(--primary-strong); font-weight: 600; text-decoration: none;
+}
+.hms-auth-link:hover { text-decoration: underline; }
+.hms-auth-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* two fields side by side on the request pages; one under the other on narrow cards */
+.hms-auth-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 519px) { .hms-auth-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* narrow screens: the panel becomes a strip with the name, the card takes the width */
+@media (max-width: 959px) {
+  .hms-auth { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .hms-auth-brand { flex-direction: row; align-items: center; height: 64px; padding: 0 16px; gap: 0; }
+  .hms-auth-brand::before, .hms-auth-brand::after, .hms-auth-pitch, .hms-auth-foot { display: none; }
+  .hms-auth-main { justify-content: flex-start; padding: 24px 16px; }
+  .hms-auth-foot-narrow { display: block; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hms-auth *, .hms-auth *::before, .hms-auth *::after { transition: none !important; animation: none !important; }
+}

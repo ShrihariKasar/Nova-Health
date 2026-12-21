@@ -1,0 +1,114 @@
+/*
+ * HMS workspace standard — tokens, focus, keyboard chips and motion.
+ * HMS design bible Sections 19.1 and 19.10. Scoped to a workspace root with
+ * `className="hms-root hms-motion"`. Opacity/transform only, 60–var(--dur-normal) var(--ease),
+ * one-shot animations, everything off under prefers-reduced-motion.
+ */
+
+/* 19.1 Fonts, focus and keyboard chips */
+.hms-root, .hms-root button, .hms-root input, .hms-root select, .hms-root textarea { font-family: var(--font-ui); }
+.hms-root button:focus-visible, .hms-root [role="button"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hms-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.hms-kbd { font-size: 11px; font-weight: 600; line-height: 1; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--border-card); background: var(--surface-subtle); color: var(--text-muted); white-space: nowrap; }
+
+@keyframes hms-fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes hms-pop { from { opacity: 0; transform: scale(0.97) translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes hms-backdrop { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hms-toast-in { from { opacity: 0; translate: 0 -10px; } to { opacity: 1; translate: 0 0; } }
+@keyframes hms-shake { 0%, 100% { translate: 0 0; } 20%, 60% { translate: -4px 0; } 40%, 80% { translate: 4px 0; } }
+@keyframes hms-tick { 0% { opacity: 0; transform: scale(0.4); } 70% { opacity: 1; transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes hms-row-in { 0% { opacity: 0; transform: translateY(-4px); background-color: var(--st-done-flash); } 40% { opacity: 1; transform: none; background-color: var(--st-done-flash); } 100% { background-color: var(--surface); } }
+@keyframes hms-flash-up { 0%, 35% { background-color: var(--st-done-flash); } 100% { background-color: var(--surface); } }
+@keyframes hms-bump { 0% { opacity: 0.4; transform: translateY(3px); } 100% { opacity: 1; transform: none; } }
+@keyframes hms-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes hms-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Buttons: hover lift, press, focus, icon nudges */
+.hms-motion button { transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), filter var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.hms-motion button:not(:disabled):not(.pharmacy-nav-item):not(.pharmacy-group-header):not(.hms-nav-item):not(.hms-group-header):not(.hms-switch):not([role="option"]):not([role="tab"]):not([role="menuitem"]):hover { transform: translateY(-1px); box-shadow: var(--sh-2); filter: brightness(0.97); }
+.hms-motion button:not(:disabled):active { transform: translateY(0) scale(0.97) !important; box-shadow: none; filter: brightness(0.92); transition-duration: var(--dur-press); }
+.hms-motion button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hms-motion button:disabled { cursor: not-allowed; }
+.hms-motion button svg { transition: transform var(--dur-normal) var(--ease); }
+.hms-motion button:not(:disabled):hover svg.lucide-plus { transform: rotate(90deg); }
+.hms-motion button:not(:disabled):hover svg.lucide-refresh-cw,
+.hms-motion button:not(:disabled):hover svg.lucide-rotate-cw { transform: rotate(180deg); }
+.hms-motion button:not(:disabled):hover svg.lucide-download,
+.hms-motion button:not(:disabled):hover svg.lucide-printer { transform: translateY(2px); }
+.hms-motion button:not(:disabled):hover svg.lucide-arrow-right,
+.hms-motion button:not(:disabled):hover svg.lucide-chevron-right,
+.hms-motion button:not(:disabled):hover svg.lucide-send { transform: translateX(2px); }
+.hms-motion button:not(:disabled):hover svg.lucide-trash-2,
+.hms-motion button:not(:disabled):hover svg.lucide-x { transform: scale(1.12); }
+.hms-motion button.pharmacy-nav-item:not(:disabled):hover svg,
+.hms-motion button.hms-nav-item:not(:disabled):hover svg { transform: scale(1.08); }
+
+/* Sidebar items and group headers (19.2) */
+.hms-nav-item:not([aria-current="page"]):hover { background: var(--surface-subtle) !important; }
+.hms-group-header:hover { background: var(--surface-subtle); }
+.hms-chev { transition: transform var(--dur-fast) var(--ease); }
+.hms-menu-item:hover, .hms-menu-item:focus-visible { background: var(--surface-hover); }
+.hms-menu-item.hms-danger:hover, .hms-menu-item.hms-danger:focus-visible { background: var(--st-danger-bg); }
+.hms-logout:hover { background: var(--st-danger-bg) !important; color: var(--st-danger-text) !important; }
+
+/* Collapsible sections: animate height with grid rows (0fr <-> 1fr) */
+.hms-collapse { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows var(--dur-normal) var(--ease), opacity var(--dur-normal) var(--ease); }
+.hms-collapse[data-open="false"] { grid-template-rows: 0fr; opacity: 0; }
+
+/* Lists, menus and selection */
+.hms-motion [role="option"], .hms-motion [role="tab"] { transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.hms-row:not([aria-selected="true"]):hover { background: var(--surface-subtle) !important; }
+.hms-motion [role="menu"] { animation: hms-pop var(--dur-fast) var(--ease) both; transform-origin: top right; }
+
+/* Completion bars and loading */
+.hms-bar { transform-origin: left center; animation: hms-grow calc(var(--dur-slow) * 5 / 3) var(--ease) both; transition: width var(--dur-slow) var(--ease); }
+.hms-skel { display: inline-block; border-radius: 6px; background: linear-gradient(90deg, var(--surface-hover) 25%, var(--border-card) 37%, var(--surface-hover) 63%); background-size: 400% 100%; animation: hms-shimmer 1.4s ease infinite; }
+
+/* Dialogs, toasts, feedback */
+.hms-backdrop { animation: hms-backdrop var(--dur-fast) var(--ease) both; }
+.hms-backdrop > * { animation: hms-pop var(--dur-fast) var(--ease) both; }
+.hms-toast { animation: hms-toast-in var(--dur-normal) var(--ease) both; }
+.hms-toast.hms-shake { animation: hms-toast-in var(--dur-normal) var(--ease) both, hms-shake var(--dur-normal) var(--ease) var(--dur-normal) 1; }
+.hms-invalid { border-color: var(--border-invalid) !important; animation: hms-shake var(--dur-normal) var(--ease) 1; }
+.hms-tick { animation: hms-tick var(--dur-normal) var(--ease) both; }
+.hms-row-in { animation: hms-row-in 1.1s var(--ease) both; }
+.hms-flash-up { animation: hms-flash-up 0.9s var(--ease); }
+.hms-bump { display: inline-block; animation: hms-bump var(--dur-normal) var(--ease) both; }
+.hms-fade-in { animation: hms-fade-in var(--dur-fast) var(--ease) both; }
+
+/* KPI cards: clickable, lift on hover/focus (overrides inline styles) */
+.hms-kpi { transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease) !important; }
+.hms-kpi:hover, .hms-kpi:focus-visible { transform: translateY(-1px); box-shadow: var(--sh-kpi-hover) !important; border-color: var(--primary-border) !important; }
+.hms-kpi:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hms-kpi:active { transform: scale(0.99); }
+
+/* Toggle switch: track colour fades, knob slides; a short press squeeze confirms the tap */
+.hms-switch { transition: background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.hms-switch-knob { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); box-shadow: var(--sh-knob); transition: transform var(--dur-fast) var(--ease); }
+.hms-switch:not(:disabled):hover { box-shadow: 0 0 0 4px var(--focus-glow); }
+.hms-switch:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hms-switch:not(:disabled):active .hms-switch-knob { transition-duration: var(--dur-press); }
+.hms-switch[aria-checked="false"]:not(:disabled):active .hms-switch-knob { transform: translateX(0) scaleX(1.15) !important; transform-origin: left center; }
+.hms-switch[aria-checked="true"]:not(:disabled):active .hms-switch-knob { transform: translateX(16px) scaleX(1.15) !important; transform-origin: right center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hms-switch, .hms-switch-knob { transition: none !important; }
+  .hms-motion *, .hms-motion *::before, .hms-motion *::after,
+  .hms-backdrop, .hms-backdrop > *, .hms-toast {
+    animation-duration: var(--dur-instant) !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: var(--dur-instant) !important;
+  }
+  .hms-motion button:hover, .hms-motion button:active, .hms-motion button svg { transform: none !important; }
+  .hms-kpi:hover, .hms-kpi:focus-visible, .hms-kpi:active { transform: none; }
+}
+
+/* v2 top bar: slimmer, rounder status chips (their own colours are kept, e.g. "Counter closed" stays amber) */
+[data-theme="v2"] .hms-topchips > * { height: 34px !important; border-radius: var(--r-pill) !important; padding: 0 12px !important; font-size: 13px !important; }
+[data-theme="v2"] .hms-topchips svg { width: 15px; height: 15px; }
+
+/* Day calendar: a free slot shows "+ Book" only on hover or keyboard focus */
+.hms-slot-free .hms-slot-hint { opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+.hms-slot-free:hover, .hms-slot-free:focus-visible { border-color: var(--border-field) !important; background: var(--surface-subtle) !important; }
+.hms-slot-free:hover .hms-slot-hint, .hms-slot-free:focus-visible .hms-slot-hint { opacity: 1; }

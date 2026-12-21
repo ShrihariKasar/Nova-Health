@@ -1,0 +1,10 @@
+/* Styles for the IPD pop-ups, which use Tailwind class names. Scoped to .ipd-tw (see tailwind.config.js). */
+@tailwind utilities;
+
+/* the reset the pop-ups were written against, kept inside the scope */
+.ipd-tw *, .ipd-tw *::before, .ipd-tw *::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #e5e7eb; }
+.ipd-tw button, .ipd-tw input, .ipd-tw select, .ipd-tw textarea { font: inherit; color: inherit; margin: 0; }
+.ipd-tw button { background: transparent; cursor: pointer; }
+.ipd-tw h1, .ipd-tw h2, .ipd-tw h3, .ipd-tw h4, .ipd-tw p { margin: 0; font-size: inherit; font-weight: inherit; }
+.ipd-tw table { border-collapse: collapse; }
+.ipd-tw svg { display: block; vertical-align: middle; }

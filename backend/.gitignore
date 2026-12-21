@@ -1,0 +1,43 @@
+# Python & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv/
+
+# Environment Variables & Secrets (CRITICAL - DO NOT COMMIT)
+.env
+.env.*
+*.env
+*.pem
+*.cert
+!.env.example
+!*.env.example
+
+# Database
+*.sqlite3
+*.db
+north_hospital.sqlite3
+
+# Static & Media files
+staticfiles/
+media/
+uploads/
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Logs
+*.log
+
+# SQLite write-ahead log files (WAL mode)
+*.sqlite3-wal
+*.sqlite3-shm

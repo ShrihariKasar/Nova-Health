@@ -1,0 +1,230 @@
+/*
+ * HMS design tokens: the only place design values live (docs/UI_TOKEN_SPEC.md).
+ * Layer 1 base palette -> layer 2 meanings -> layer 3 scales and components.
+ * Screens use layer 2 names. Kit parts use layers 2 and 3. Nothing outside this file uses layer 1.
+ * v2 values ([data-theme="v2"]) and compact density ([data-density="compact"]) arrive in Phase 2.
+ */
+:root {
+  /* ---------- Layer 1: base palette ---------- */
+  --white: #ffffff;
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-450: #8391a7;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
+  --blue-50: #eff6ff;
+  --blue-100: #dbeafe;
+  --blue-200: #bfdbfe;
+  --blue-600: #2563eb;
+  --blue-700: #1d4ed8;
+  --green-50: #f0fdf4;
+  --green-100: #dcfce7;
+  --green-200: #bbf7d0;
+  --green-400: #4ade80;
+  --green-600: #16a34a;
+  --green-700: #15803d;
+  --amber-50: #fffbeb;
+  --amber-100: #fef3c7;
+  --amber-200: #fde68a;
+  --amber-500: #f59e0b;
+  --amber-700: #b45309;
+  --red-50: #fef2f2;
+  --red-100: #fee2e2;
+  --red-200: #fecaca;
+  --red-300: #fca5a5;
+  --red-600: #dc2626;
+  --red-700: #b91c1c;
+  --red-800: #991b1b;
+  --orange-50: #fff7ed;
+  --orange-100: #ffedd5;
+  --orange-200: #fed7aa;
+  --orange-700: #c2410c;
+  --orange-800: #9a3412;
+  --teal-50: #f0fdfa;
+  --teal-200: #99f6e4;
+  --teal-700: #0f766e;
+  --violet-50: #f5f3ff;
+  --violet-200: #ddd6fe;
+  --violet-700: #6d28d9;
+
+  /* ---------- Layer 2: surfaces and text ---------- */
+  --page: var(--slate-50);
+  --surface: var(--white);
+  --surface-subtle: var(--slate-50);
+  --surface-hover: var(--slate-100);
+  --text: var(--slate-900);
+  --text-strong: var(--slate-700);
+  --text-secondary: var(--slate-600);
+  --text-muted: var(--slate-500);
+  --text-disabled: var(--slate-400);
+  --label: var(--slate-600);
+  --border-card: var(--slate-200);
+  --divider: var(--slate-100);
+  --border-field: var(--slate-450);
+  --switch-off: var(--slate-300);
+  --border-invalid: var(--st-danger-text);
+  --focus-ring: var(--blue-600);
+  --overlay: rgba(15, 23, 42, 0.45);
+
+  /* Primary (may be replaced by the hospital brand colour in Phase 2) */
+  --primary: var(--blue-600);
+  --primary-strong: var(--blue-700);
+  --on-primary: var(--white);
+  --primary-tint: var(--blue-50);
+  --primary-border: var(--blue-200);
+  --primary-tint-strong: var(--blue-100);
+  --focus-glow: rgba(37, 99, 235, 0.12);
+  --selected-bg: var(--blue-50);
+  --selected-border: var(--blue-600);
+  --selected-strong: var(--slate-800);
+  --chip-on-bg: var(--primary);
+
+  /* Status table: the only source of status colour */
+  --st-new-bg: var(--blue-50);
+  --st-new-text: var(--blue-700);
+  --st-new-border: var(--blue-200);
+  --st-new-solid: var(--blue-700);
+  --st-waiting-bg: var(--amber-50);
+  --st-waiting-text: var(--amber-700);
+  --st-waiting-border: var(--amber-200);
+  --st-waiting-solid: var(--amber-700);
+  --st-waiting-fill: var(--amber-500);
+  --st-done-bg: var(--green-50);
+  --st-done-text: var(--green-700);
+  --st-done-border: var(--green-200);
+  --st-done-solid: var(--green-700);
+  --st-done-flash: var(--green-100);
+  --st-danger-bg: var(--red-50);
+  --st-danger-text: var(--red-700);
+  --st-danger-border: var(--red-200);
+  --st-danger-solid: var(--red-700);
+  --st-blocked-bg: var(--orange-50);
+  --st-blocked-text: var(--orange-800);
+  --st-blocked-border: var(--orange-200);
+  --st-blocked-solid: var(--orange-700);
+  --st-occupied-bg: var(--slate-100);
+  --st-occupied-text: var(--slate-700);
+  --st-occupied-border: var(--slate-200);
+  --st-occupied-solid: var(--slate-800);
+  --st-engaged-bg: var(--teal-50);
+  --st-engaged-text: var(--teal-700);
+  --st-engaged-border: var(--teal-200);
+  --st-engaged-solid: var(--teal-700);
+  --st-checkout-bg: var(--violet-50);
+  --st-checkout-text: var(--violet-700);
+  --st-checkout-border: var(--violet-200);
+  --st-checkout-solid: var(--violet-700);
+  --st-neutral-bg: var(--slate-100);
+  --st-neutral-text: var(--slate-700);
+  --st-neutral-border: var(--slate-200);
+
+  /* Toast */
+  --toast-bg: var(--slate-900);
+  --toast-error-bg: var(--red-800);
+  --toast-text: var(--white);
+  --toast-close: var(--slate-300);
+  --toast-icon-ok: var(--green-400);
+  --toast-icon-error: var(--red-300);
+
+  /* ---------- Layer 3: scales ---------- */
+  --font-ui: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 18px;
+  --fs-xl: 20px;
+  --fs-2xl: 28px;
+  --fs-title: 32px;
+  --fs-title-weight: 700;
+
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 48px;
+  --row-pad-y: 12px;
+  --cell-pad-x: 14px;
+  --control-h: 40px;
+  --control-h-sm: 32px;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 12px;
+  --r-xl: 14px;
+  --r-full: 9999px;
+  --r-pill: 6px;
+  --r-xs: 4px;
+  --r-control: 10px;
+  --r-control-sm: 8px;
+
+  --sh-1: 0 1px 2px rgba(0, 0, 0, 0.02);
+  --sh-2: 0 4px 10px -4px rgba(15, 23, 42, 0.18);
+  --sh-3: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  --sh-toast: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+  --sh-alert: 0 2px 4px rgba(220, 38, 38, 0.05);
+  --sh-menu: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  --sh-dialog: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  --sh-chip-on: 0 1px 3px rgba(37, 99, 235, 0.25);
+  --sh-kpi-hover: 0 6px 16px -6px rgba(15, 23, 42, 0.14);
+  --sh-knob: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --sh-nav-active: 0 1px 3px rgba(37, 99, 235, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --on-primary-chip-bg: rgba(255, 255, 255, 0.18);
+  --on-primary-chip-border: rgba(255, 255, 255, 0.35);
+
+  --dur-instant: 0.01ms;
+  --dur-press: 60ms;
+  --dur-fast: 120ms;
+  --dur-normal: 200ms;
+  --dur-slow: 300ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+
+/*
+ * v2: the new look (docs/UI_REDESIGN_PLAN.md section 2). Same colours and contrast as v1;
+ * rounder corners, Plus Jakarta Sans, softer shadows, fully round pills, a lighter page title.
+ * Switched on per user with data-theme="v2" on <html> (src/styles/theme.ts).
+ */
+[data-theme="v2"] {
+  --font-ui: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --fs-title: 26px;
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-pill: 9999px;
+  --r-control: 12px;
+  --r-control-sm: 10px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --sh-1: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.04);
+  --sh-2: 0 6px 16px -8px rgba(16, 24, 40, 0.18);
+  --sh-nav-active: none;
+  --sh-chip-on: none;
+  --chip-on-bg: var(--selected-strong);
+}
+
+/* Compact density for long lists: shorter rows and controls, same text size. */
+[data-density="compact"] {
+  --row-pad-y: 6px;
+  --cell-pad-x: 10px;
+  --control-h: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-press: 0ms;
+    --dur-fast: 0ms;
+    --dur-normal: 0ms;
+    --dur-slow: 0ms;
+  }
+}
