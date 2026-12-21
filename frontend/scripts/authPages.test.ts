@@ -111,4 +111,42 @@ const signInSvc = src('../src/services/signInService.ts');
 const signInBody = signInSvc.slice(signInSvc.indexOf('export const signIn ='), signInSvc.indexOf('export const signIn =') + 700);
 assert(/forgetHospital\(\);[\s\S]*api\.post\('\/auth\/login\/'/.test(signInBody), 'sign-in: the remembered hospital is forgotten before the login request');
 
+// Old look task 3 (18 Dec 2026): the screens that only had the old look get the new look; the old frame (AppLayout) and
+// the demo-only screens leave the routes
+{
+  const app3 = src('../src/App.tsx');
+  const ar = src('../src/pages/auth/AccessRestrictedPage.tsx');
+  const eb = src('../src/components/common/ErrorBoundary.tsx');
+  const lo = src('../src/pages/auth/LogoutPage.tsx');
+  const gate = src('../src/pages/auth/LoginGate.tsx');
+  const OLD_COLOUR = /#[0-9a-fA-F]{3,8}\b|rgba?\(/;
+  assert(!app3.includes('AppLayout'), 'routes: the old frame (AppLayout) is no longer used');
+  assert(/path="\/unauthorized" element=\{<AccessRestrictedPage \/>\}/.test(app3), 'routes: /unauthorized shows the new-look Access restricted page');
+  assert(/path="\/patient" element=\{<PatientPortalNotice \/>\}/.test(app3), 'routes: /patient shows the new-look "not available yet" notice');
+  assert(/path="\/" element=\{<RoleHomeRedirect \/>\}/.test(app3) && /path="\*" element=\{<RoleHomeRedirect \/>\}/.test(app3) && /path="\/lab" element=\{<LabDashboard \/>\}/.test(app3), 'routes: home, /lab and unknown addresses still send you to your workspace');
+  assert(/path="\/profile" element=\{<ClientMyProfilePage \/>\}/.test(app3), 'routes: /profile is the new-look profile for everyone');
+  assert(!/PatientDashboard|\bMyProfilePage\b|\bLoginPage\b/.test(app3) && !gate.includes("from './LoginPage'") && /<ClientLoginPage info=\{info\} \/>/.test(gate), 'demo-only sign-in, patient portal and profile are gone from the routes');
+  assert(!src('../src/pages/auth/LoginPage.tsx') && !src('../src/pages/patient/PatientDashboard.tsx') && !src('../src/pages/profile/MyProfilePage.tsx'), 'demo-only screens deleted (approved 18 Dec 2026)');
+  assert(ar.includes("from '../../components/hms'") && !OLD_COLOUR.test(ar), 'Access restricted: HMS parts and tokens only');
+  assert(ar.includes('Access restricted') && ar.includes('Back to my workspace') && /to="\/logout"/.test(ar) && !ar.includes('<Navigate'), 'Access restricted: back link and sign out, never an automatic redirect');
+  assert(ar.includes('The patient portal is not available yet for this hospital.'), 'patient notice: same words');
+  assert(!OLD_COLOUR.test(eb) && /T\[|T\./.test(eb), 'crash screen: tokens only, no fixed colours');
+  assert(eb.includes('Reload workspace') && eb.includes('window.location.reload()') && eb.includes('handleResetSession') && eb.includes('handleGoHome'), 'crash screen: Reload, Home and Re-login kept');
+  assert(!OLD_COLOUR.test(lo) && /T\[|T\./.test(lo), 'sign-out page: tokens only, no fixed colours');
+  assert(lo.includes('logout()') && lo.includes("navigate('/login?loggedOut=true')") && lo.includes('Go to login immediately'), 'sign-out page: same behaviour (signs out, counts down, goes to sign-in)');
+}
+
+// Security item 1, task 4 (plan docs/superpowers/plans/2026-12-19-lock-the-doors.md): sign-out tells the server, so the
+// login stops working everywhere; a password change keeps this tab signed in with the new token the server returns.
+{
+  const ctx = src('../src/context/AuthContext.tsx');
+  const logoutBody = ctx.slice(ctx.indexOf('const logout = () =>'), ctx.indexOf('const updateUser'));
+  const call = logoutBody.indexOf("api.post('/auth/logout'");
+  assert(call > -1 && /Authorization: `Bearer \$\{token\}`/.test(logoutBody) && logoutBody.includes('.catch('),
+    "sign-out: tells the server with this login's token, and never waits on or fails because of the answer");
+  assert(call > -1 && call < logoutBody.indexOf("localStorage.removeItem('token')"), 'sign-out: the token is read before the browser forgets it');
+  const pw = src('../src/pages/pharmacy/inventory/modals/ChangePasswordModal.tsx');
+  assert(/accessToken/.test(pw) && /localStorage\.setItem\('token'/.test(pw), 'password change: keeps the new token so this tab stays signed in');
+}
+
 console.log('\nALL SIGN-IN CHECKS PASSED');

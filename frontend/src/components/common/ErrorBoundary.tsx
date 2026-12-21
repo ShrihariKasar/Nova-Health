@@ -1,5 +1,9 @@
+// The crash screen: shown when a screen throws while drawing. New look since 18 Dec 2026 (old look task 3): design
+// tokens only, and plain elements rather than shared HMS parts, so the crash screen cannot itself fail because of a
+// broken shared part. Same words and the same three ways out: Reload, Home, Re-login.
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, LogIn, Home } from 'lucide-react';
+import { T } from '../../styles/tokens';
 
 interface Props {
   children: ReactNode;
@@ -10,6 +14,11 @@ interface State {
   error: Error | null;
   errorInfo: ErrorInfo | null;
 }
+
+const BTN: React.CSSProperties = {
+  height: T['control-h'], padding: `0 ${T['sp-4']}`, borderRadius: T['r-control'], fontSize: T['fs-md'], fontWeight: 600,
+  fontFamily: T['font-ui'], cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+};
 
 export class ErrorBoundary extends Component<Props, State> {
   public state: State = {
@@ -48,145 +57,44 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div
-          style={{
-            minHeight: '100vh',
-            width: '100vw',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: '#0f172a',
-            backgroundImage: 'radial-gradient(circle at 50% 20%, rgba(2, 132, 199, 0.25), transparent 75%)',
-            padding: '2rem 1.5rem',
-            fontFamily: 'Inter, system-ui, sans-serif',
-          }}
-        >
-          <div
-            style={{
-              width: '100%',
-              maxWidth: '560px',
-              backgroundColor: '#ffffff',
-              borderRadius: '16px',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.4)',
-              padding: '2.5rem',
-              textAlign: 'center',
-            }}
-          >
-            <div
-              style={{
-                width: '64px',
-                height: '64px',
-                borderRadius: '16px',
-                backgroundColor: '#fee2e2',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '1.25rem',
-                border: '1px solid #fecaca',
-              }}
-            >
-              <AlertTriangle size={34} color="#dc2626" />
+        <main role="alert" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: T['sp-6'], background: T.page, fontFamily: T['font-ui'], color: T.text }}>
+          <section style={{ width: '100%', maxWidth: '520px', background: T.surface, border: `1px solid ${T['border-card']}`, borderRadius: T['r-lg'], boxShadow: T['sh-1'], padding: T['sp-6'], textAlign: 'center' }}>
+            <div aria-hidden="true" style={{ display: 'inline-flex', padding: T['sp-3'], borderRadius: T['r-lg'], background: T['st-danger-bg'], border: `1px solid ${T['st-danger-border']}`, marginBottom: T['sp-4'] }}>
+              <AlertTriangle size={32} color={T['st-danger-text']} />
             </div>
 
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.5rem' }}>
-              Clinical Workspace Encountered an Issue
-            </h2>
+            <h1 style={{ margin: 0, fontSize: T['fs-xl'], fontWeight: 700, color: T['text-strong'] }}>
+              Clinical workspace encountered an issue
+            </h1>
 
-            <p style={{ fontSize: '0.9375rem', color: '#64748b', lineHeight: '1.5', marginBottom: '1.5rem' }}>
+            <p style={{ margin: `${T['sp-2']} 0 ${T['sp-5']}`, color: T['text-secondary'], lineHeight: 1.5 }}>
               The current screen ran into an unexpected error. Your clinical data stored in the hospital registry has been preserved.
             </p>
 
             {this.state.error && (
-              <div
-                style={{
-                  backgroundColor: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  padding: '0.875rem 1rem',
-                  fontSize: '0.8125rem',
-                  color: '#991b1b',
-                  textAlign: 'left',
-                  marginBottom: '1.75rem',
-                  fontFamily: 'monospace',
-                  overflowX: 'auto',
-                  maxHeight: '120px',
-                }}
-              >
+              <div style={{ background: T['surface-subtle'], border: `1px solid ${T['border-card']}`, borderRadius: T['r-md'], padding: `${T['sp-3']} ${T['sp-4']}`, fontSize: T['fs-sm'], color: T['st-danger-text'], textAlign: 'left', marginBottom: T['sp-5'], fontFamily: T['font-mono'], overflowX: 'auto', maxHeight: '120px' }}>
                 {this.state.error.name}: {this.state.error.message}
               </div>
             )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <button
-                type="button"
-                onClick={this.handleReload}
-                className="btn btn-primary"
-                style={{
-                  width: '100%',
-                  padding: '0.875rem 1.25rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.5rem',
-                  fontSize: '0.9375rem',
-                  fontWeight: 700,
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                }}
-              >
-                <RefreshCw size={18} />
-                <span>Reload Workspace</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: T['sp-3'] }}>
+              <button type="button" onClick={this.handleReload} style={{ ...BTN, width: '100%', background: T.primary, color: T['on-primary'], border: `1px solid ${T.primary}` }}>
+                <RefreshCw size={16} aria-hidden="true" />
+                <span>Reload workspace</span>
               </button>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                <button
-                  type="button"
-                  onClick={this.handleGoHome}
-                  style={{
-                    padding: '0.75rem',
-                    backgroundColor: '#f1f5f9',
-                    color: '#334155',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: '8px',
-                    fontSize: '0.875rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.4rem',
-                  }}
-                >
-                  <Home size={16} /> Home
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: T['sp-3'] }}>
+                <button type="button" onClick={this.handleGoHome} style={{ ...BTN, background: T.surface, color: T.text, border: `1px solid ${T['border-field']}` }}>
+                  <Home size={16} aria-hidden="true" /> Home
                 </button>
 
-                <button
-                  type="button"
-                  onClick={this.handleResetSession}
-                  style={{
-                    padding: '0.75rem',
-                    backgroundColor: '#fee2e2',
-                    color: '#991b1b',
-                    border: '1px solid #fecaca',
-                    borderRadius: '8px',
-                    fontSize: '0.875rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.4rem',
-                  }}
-                >
-                  <LogIn size={16} /> Re-Login
+                <button type="button" onClick={this.handleResetSession} style={{ ...BTN, background: T.surface, color: T['st-danger-text'], border: `1px solid ${T['st-danger-border']}` }}>
+                  <LogIn size={16} aria-hidden="true" /> Re-login
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+          </section>
+        </main>
       );
     }
 

@@ -21,6 +21,19 @@ STAFF_ROLES = [r for r, _ in RoleType.choices if r != RoleType.PATIENT]
 ADMIN_ROLES = (RoleType.HOSPITAL_ADMIN, RoleType.SUPER_ADMIN)
 
 
+# Batch A Task 7 (user decision 19 Dec 2026): finance and payroll logins reach salaries, so their temporary password is
+# never shown to the Hospital Admin; the HR Admin (or a Super Admin) issues it (apps.hr.services.issue_finance_password)
+FINANCE_LOGIN_ROLES = {RoleType.PAYROLL_OFFICER, RoleType.CFO, RoleType.FINANCE_CONTROLLER}
+PASSWORD_HANDOVER_ROLES = {RoleType.HR_ADMIN, RoleType.SUPER_ADMIN}
+
+
+def shown_to(actor, role, temp):
+    """The temporary password as the caller may see it: None for a finance login unless the caller hands it over."""
+    if role in FINANCE_LOGIN_ROLES and getattr(actor, 'role', None) not in PASSWORD_HANDOVER_ROLES:
+        return None
+    return temp
+
+
 class StaffError(Exception):
     def __init__(self, message, status=400):
         super().__init__(message)
@@ -208,12 +221,19 @@ def create(data, actor):
     from apps.hr.models import Source
     from apps.hr.services import create_draft_for_user
     create_draft_for_user(u, Source.LOGIN_CREATED, actor)
-    return serialize(u), temp
+    return serialize(u), shown_to(actor, u.role, temp)
+
+
+def _guard_super(u, actor):
+    """Security fix AUD-19: only a Super Admin resets, edits or switches off a Super Admin login."""
+    if u.role == RoleType.SUPER_ADMIN and not actor.is_superuser and actor.role != RoleType.SUPER_ADMIN:
+        raise StaffError('Only a Super Admin can change a Super Admin.', 403)
 
 
 @transaction.atomic
 def update(user_id, data, actor):
     u = User.objects.select_for_update().exclude(role=RoleType.PATIENT).get(id=user_id)
+    _guard_super(u, actor)
     before = {'role': u.role, 'email': u.email, 'name': u.get_full_name()}
     if 'role' in data and data['role'] != u.role:
         if u.id == actor.id:
@@ -247,6 +267,7 @@ def set_active(user_id, active, reason, actor):
     from . import access
     from .models import StaffDepartmentAssignment
     u = User.objects.select_for_update().exclude(role=RoleType.PATIENT).get(id=user_id)
+    _guard_super(u, actor)
     why = _reason(reason, 'deactivating this login' if not active else 'reactivating this login')
     if not active:
         if u.id == actor.id:
@@ -266,15 +287,17 @@ def set_active(user_id, active, reason, actor):
 @transaction.atomic
 def reset_password(user_id, reason, actor):
     u = User.objects.select_for_update().exclude(role=RoleType.PATIENT).get(id=user_id)
+    _guard_super(u, actor)
     why = _reason(reason, 'resetting the password')
     if not u.is_active:
         raise StaffError('Reactivate this login before resetting its password.', 409)
     temp = _temp_password()
     u.set_password(temp)
     u.must_change_password = not demo_logins()
-    u.save(update_fields=['password', 'must_change_password'])
+    u.signed_out_at = timezone.now()   # the old password's sign-ins stop working on every device
+    u.save(update_fields=['password', 'must_change_password', 'signed_out_at'])
     _audit('STAFF_PASSWORD_RESET', u, actor, reason=why)
-    return serialize(u), temp
+    return serialize(u), shown_to(actor, u.role, temp)
 
 
 def assign_department(user_id, code, reason, actor, job=None):

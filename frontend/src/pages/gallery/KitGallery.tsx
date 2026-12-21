@@ -33,12 +33,9 @@ export const KitGallery: React.FC = () => {
     window.addEventListener('hms-ui-prefs', sync);
     return () => window.removeEventListener('hms-ui-prefs', sync);
   }, []);
-  // ?theme=v2&density=compact opens the gallery in that look (for screenshots and links)
+  // ?density=compact opens the gallery in compact rows (for screenshots and links); there is one look for everyone
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    const theme = q.get('theme');
-    const density = q.get('density');
-    if (theme === 'v1' || theme === 'v2') setUiPref({ theme });
+    const density = new URLSearchParams(window.location.search).get('density');
     if (density === 'compact' || density === 'comfortable') setUiPref({ density });
   }, []);
   const [chip, setChip] = useState('all');
@@ -54,7 +51,6 @@ export const KitGallery: React.FC = () => {
         <HmsPageHeader title="Kit gallery" description="Every shared part, in the states real screens meet. Development only." />
 
         <div style={{ display: 'flex', gap: T['sp-4'], flexWrap: 'wrap', alignItems: 'center' }}>
-          <HmsToggle showLabel label="New look (v2)" checked={prefs.theme === 'v2'} onChange={(v) => setUiPref({ theme: v ? 'v2' : 'v1' })} />
           <HmsToggle showLabel label="Compact rows" checked={prefs.density === 'compact'} onChange={(v) => setUiPref({ density: v ? 'compact' : 'comfortable' })} />
           <span style={{ color: T['text-secondary'] }}>Try it at 1366 × 768 too.</span>
         </div>

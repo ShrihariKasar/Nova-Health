@@ -2127,6 +2127,13 @@ class PharmacyOPDDispensingService:
         items_data = sale_data.get('items', [])
         if not items_data:
             raise ValueError("OTC sale requires at least one medication item.")
+        for line in items_data:   # security fix AUD-11: a negative line would lower the bill without moving stock
+            try:
+                qty = int(line.get('quantity', 1))
+            except (TypeError, ValueError):
+                qty = 0
+            if qty < 1:
+                raise ValueError('Enter a quantity of 1 or more.')
 
         customer_name = sale_data.get('customer_name', 'Walk-in Customer')
         customer_phone = sale_data.get('customer_phone', '')

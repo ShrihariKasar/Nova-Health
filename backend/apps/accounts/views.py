@@ -1,9 +1,8 @@
-from apps.accounts.models import RoleType
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
+from .serializers import LoginSerializer, UserSerializer
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
@@ -68,19 +67,6 @@ class LoginView(APIView):
             errors['triesLeft'] = left
         return Response(errors, status=status.HTTP_400_BAD_REQUEST)
 
-class RegisterView(APIView):
-    permission_classes = [AllowAny]
-
-    def post(self, request):
-        # F28: public sign-up creates patient accounts only; staff logins are created by a Hospital Admin
-        data = {k: v for k, v in request.data.items() if k not in ('licenseNumber', 'department', 'qualification', 'consultationFee')}
-        data['role'] = RoleType.PATIENT
-        serializer = RegisterSerializer(data=data)
-        if serializer.is_valid():
-            user = serializer.save()
-            return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -116,4 +102,23 @@ class ChangePasswordView(APIView):
         user.save(update_fields=['password', 'must_change_password', 'password_changed_at'])
         AuditLog.objects.create(action='PASSWORD_CHANGED', entity_name='User', entity_id=str(user.id), performed_by=user,
                                 details={'user': user.email or user.username})
-        return Response({'status': 'changed', 'user': UserSerializer(user).data})
+        # the change signs this login out everywhere; this tab gets a new token so it stays signed in
+        from apps.tenancy.tokens import CLAIM
+        from .authentication import issue_access_token
+        return Response({'status': 'changed', 'user': UserSerializer(user).data,
+                         'accessToken': issue_access_token(user, request.auth.get(CLAIM) if request.auth else None)})
+
+
+class LogoutView(APIView):
+    """POST /auth/logout: ends this login's session on every device (tokens issued before now stop working)."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        from django.utils import timezone
+        from apps.audit.models import AuditLog
+        user = request.user
+        user.signed_out_at = timezone.now()
+        user.save(update_fields=['signed_out_at'])
+        AuditLog.objects.create(action='SIGNED_OUT', entity_name='User', entity_id=str(user.id), performed_by=user,
+                                details={'user': user.email or user.username})
+        return Response(status=status.HTTP_204_NO_CONTENT)

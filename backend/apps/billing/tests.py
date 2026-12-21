@@ -701,10 +701,21 @@ class Phase1CoreBillingTestCase(APITestCase):
         }, content_type='application/json')
         self.assertEqual(resp.status_code, 400)  # F58: no such OPD appointment, so no charge
 
+        # security fix AUD-08: a department with no orders to check is not "from an order" whatever reference is typed
         resp = self.client.post('/api/v1/billing/charges/', data={
             'patient': str(self.patient.id), 'department': 'GENERAL', 'service_code': 'OPD-CONS-GEN',
             'service_name': 'General Consultation', 'unit_price': 500.00, 'quantity': 1, 'discount_amount': 50.00,
             'tax_rate': 0.00, 'total_amount': 450.00, 'source_reference_id': 'APPT-1001'
+        }, content_type='application/json')
+        self.assertEqual(resp.status_code, 400)
+
+        from apps.lab.models import LabOrder, LabTest
+        order = LabOrder.objects.create(order_number='LAB-LIFE-1', patient=self.patient,
+                                        test=LabTest.objects.create(test_code='LIFE-T', name='Lifecycle test'))
+        resp = self.client.post('/api/v1/billing/charges/', data={
+            'patient': str(self.patient.id), 'department': 'LAB', 'service_code': 'OPD-CONS-GEN',
+            'service_name': 'General Consultation', 'unit_price': 500.00, 'quantity': 1,
+            'tax_rate': 0.00, 'source_reference_id': str(order.id)
         }, content_type='application/json')
         self.assertEqual(resp.status_code, 201)
         charge_data = resp.json()

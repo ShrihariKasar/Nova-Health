@@ -32,9 +32,7 @@ console.log('🧪 RECEPTION V2\n');
 
 // ---- page header
 const header = () => renderToStaticMarkup(h(HmsPageHeader, { title: 'Front desk', description: 'Register patients and issue tokens.', actions: [{ label: 'Walk-in token', onClick: () => {}, primary: true, shortcutKey: 'W' }] }));
-look('v1');
-const h1 = header();
-assert(!h1.includes('data-look="v2"') && h1.includes('border-radius:var(--r-lg)'), 'v1 header is the card it always was');
+// old look task 2 (18 Dec 2026): the three v1 checks in this file were removed — a browser can no longer choose v1
 look('v2');
 const h2 = header();
 assert(h2.includes('data-look="v2"') && !h2.includes('border-radius:var(--r-lg)'), 'v2 header sits on the page, no card');
@@ -47,8 +45,6 @@ const kpis = () => renderToStaticMarkup(h(HmsKpiRow, { items: [
   { key: 'c', label: 'Over wait', value: 2, alert: true, onOpen: () => {}, title: 'x' },
   { key: 'd', label: 'Beds free', value: null, onOpen: () => {}, title: 'y' },
 ] }));
-look('v1');
-assert(!kpis().includes('border-left:4px'), 'v1 KPI cards unchanged');
 look('v2');
 const k2 = kpis();
 assert((k2.match(/border-left:4px solid/g) || []).length === 4, 'v2 KPI cards carry a coloured left edge');
@@ -61,9 +57,6 @@ const md = () => renderToStaticMarkup(h(HmsMasterDetail, {
   rows: [{ key: 't:7', lead: 'T-007', title: 'Sunita Verma', sub: 'UHID-000123 · Dr Rao', metaLeft: 'Room 2 · 10:40', metaRight: 'Paid' }],
   selectedKey: 't:7', onSelect: () => {}, detailLabel: 'Token', emptyText: 'none', renderDetail: () => null,
 }));
-look('v1');
-const m1 = md();
-assert(!m1.includes('data-look="v2"') && !m1.includes('>T-007<'), 'v1 list rows unchanged (lead not shown)');
 look('v2');
 const m2 = md();
 assert(m2.includes('data-look="v2"') && m2.includes('>T-007<') && m2.includes('var(--font-mono)'), 'v2 rows are cards with the token in mono');

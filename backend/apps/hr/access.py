@@ -92,7 +92,11 @@ RESTRICTED = {
     'hr.view_identity', 'hr.edit_identity', 'hr.view_bank', 'hr.edit_bank',
     'hr.view_exit_restricted', 'hr.view_compensation', 'hr.manage_compensation',
     'hr.manage_appraisals', 'hr.view_appraisals',
+    # security fix AUD-17: payroll and handing on grant rights also need the HR Admin (or a Super Admin)
+    'hr.run_payroll', 'hr.approve_payroll', 'hr.manage_grants',
 }
+# never granted to a Hospital Admin, by anyone (decision 3 Nov 2026: no payroll or salary access)
+PAYROLL_CAPS = {'hr.run_payroll', 'hr.approve_payroll', 'hr.view_compensation', 'hr.manage_compensation'}
 HR_ROLES = set(ROLE_CAPABILITIES)
 
 

@@ -588,12 +588,22 @@ class NoHospitalChosenTests(TestCase):
     databases = {DEFAULT_DB_ALIAS, REGISTRY}
 
     def setUp(self):
-        self.override = override_settings(HMS_MULTI_HOSPITAL=True)
+        # a temporary hospitals folder: a sign-in for an unknown login runs on the owner desk database, which must be a
+        # throw-away copy here (this test used to leave failed sign-ins and a lock in the real backend/hospitals desk)
+        self.dir = tempfile.mkdtemp(prefix='hms-hospitals-')
+        self.override = override_settings(HMS_HOSPITALS_DIR=self.dir, HMS_MULTI_HOSPITAL=True)
         self.override.enable()
+        from . import provision
+        template_db()
+        self.tpl = mock.patch.object(provision, 'ensure_template', template_db)   # the shared, already migrated template
+        self.tpl.start()
         self.client = APIClient()
 
     def tearDown(self):
+        self.tpl.stop()
+        close_hospital_connections()
         self.override.disable()
+        shutil.rmtree(self.dir, ignore_errors=True)
 
     def test_login_page_reply_asks_for_the_code_without_reading_the_default_database(self):
         with self.assertNumQueries(0, using=DEFAULT_DB_ALIAS):
@@ -607,6 +617,7 @@ class NoHospitalChosenTests(TestCase):
             res = self.client.post(LOGIN, {'emailOrUsername': 'x', 'password': 'y'}, format='json')
         self.assertEqual(res.status_code, 400)
         self.assertIn('Invalid email/username or password', str(res.json()))   # unknown login: no hospital, no default database
+        self.assertTrue((Path(self.dir) / '_owner.sqlite3').exists())   # the failed sign-in went to the temporary desk
 
 
 # ---------------------------------------------------------------- sign-in directory: email + password only

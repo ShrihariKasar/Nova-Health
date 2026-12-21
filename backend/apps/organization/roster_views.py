@@ -114,4 +114,8 @@ class JoiningRequestsView(APIView):
         if err:
             return err
         j, temp = out
-        return Response({**R.joining_row(j), 'temporary_password': temp})
+        reply = {**R.joining_row(j), 'temporary_password': temp}
+        from .staff_admin import FINANCE_LOGIN_ROLES
+        if temp is None and j.role in FINANCE_LOGIN_ROLES and bool(d.get('approve')):   # Batch A Task 7
+            reply['passwordHandover'] = 'HR_ADMIN'
+        return Response(reply)

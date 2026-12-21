@@ -21,6 +21,7 @@ import { PayrollManagementView } from './PayrollManagementView';
 import { AppraisalTrainingAnalyticsView } from './AppraisalTrainingAnalyticsView';
 import { HrShellV2 } from './HrShellV2';
 import { HrTodayV2 } from './HrTodayV2';
+import { FinanceLoginsPanel } from './FinanceLoginsPanel';
 import { hrAttention, hrGrantPill, hrGrantState, hrMainAction, hrTag, hrTodoFromRows, hrWorkRows } from './hrRules';
 import type { HrWorkCounts } from './hrRules';
 import { accessRequestService } from '../../services/accessRequestService';
@@ -920,7 +921,7 @@ const GrantDialog: React.FC<{ auth: HrAuthority; onClose: () => void; onDone: (a
   const { busy, error, run } = useBusy();
   const v2 = useUiPrefs().theme === 'v2';
   return (
-    <HmsModal title="Grant HR authority" onClose={onClose} busy={busy} width={640} description="Nobody grants authority to themselves. Identity and bank access is granted only by the HR Admin."
+    <HmsModal title="Grant HR authority" onClose={onClose} busy={busy} width={640} description="Nobody grants authority to themselves. Identity, bank, payroll and grant-management rights are granted only by the HR Admin. The Hospital Admin never gets payroll or salary access."
       footer={<><HmsButton onClick={onClose} disabled={busy}>Cancel</HmsButton>
         <HmsButton variant="primary" disabled={busy || !userId || !caps.length || reason.trim().length < 5}
           onClick={() => void run(async () => { onDone(await hrService.authorityAct({ action: 'grant', userId, capabilities: caps, reason }), 'Authority granted.'); onClose(); }, 'It could not be granted.')}>{busy ? 'Saving…' : 'Grant'}</HmsButton></>}>
@@ -1329,6 +1330,7 @@ export const HrWorkspace: React.FC = () => {
       >
         <HmsToast toast={toast} onClose={clear} />
         {active === 'overview' && (failed ? <HmsNotice tone="red">{failed}</HmsNotice> : <HrTodayV2 rows={rows} onOpen={goTo} />)}
+        {active === 'overview' && (role === RoleType.HR_ADMIN || role === RoleType.SUPER_ADMIN) && <FinanceLoginsPanel />}
         {active === 'overview' && !failed && <OverviewView ov={ov} failed={failed} onNavigate={goTo} notify={show} />}
         {content}
         {newWorker && <GeneralDialog onClose={() => setNewWorker(false)} onDone={(_w, m) => { show(m); void load(); setDirKey((k) => k + 1); goTo('directory'); }} />}

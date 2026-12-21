@@ -57,6 +57,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    // Tell the server, so this login stops working on every device (security item 1). The header is set here because
+    // the request goes out after the token below is removed; the answer is never waited on, and a failure (already
+    // signed out, server unreachable) still signs this browser out.
+    const token = localStorage.getItem('token');
+    if (token) {
+      api.post('/auth/logout', null, { headers: { Authorization: `Bearer ${token}` } }).catch(() => undefined);
+    }
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);

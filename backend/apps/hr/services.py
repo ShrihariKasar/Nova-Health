@@ -556,8 +556,11 @@ def grant(actor, user_id, capabilities, reason, interim=False, bootstrap=False):
     caps = list(dict.fromkeys(capabilities or []))
     if not caps or any(c not in access.CAPABILITIES for c in caps):
         raise ValueError('Choose valid HR capabilities.')
-    if set(caps) & access.RESTRICTED and not (is_super(actor) or actor.role == RoleType.HR_ADMIN):
-        raise PermissionError('Identity and bank access is granted only by the HR Admin (or a Super Admin).')
+    if u.role == RoleType.HOSPITAL_ADMIN and set(caps) & access.PAYROLL_CAPS:   # security fix AUD-17
+        raise PermissionError('The Hospital Admin has no payroll or salary access (hospital decision).')
+    if not bootstrap and set(caps) & access.RESTRICTED and not (is_super(actor) or actor.role == RoleType.HR_ADMIN):
+        raise PermissionError('Identity, bank, payroll and grant-management rights are granted only by the HR Admin '
+                              '(or a Super Admin).')
     reason = _reason(reason)
     made = []
     for c in caps:
@@ -755,12 +758,24 @@ def update_onboarding_task(actor, task_id, data):
     return task
 
 
+# security fix AUD-01: logins HR onboarding may never switch back on (only the Hospital Admin does, on the Staff screen)
+PROTECTED_ROLES = {RoleType.SUPER_ADMIN, RoleType.HOSPITAL_ADMIN, RoleType.CFO, RoleType.FINANCE_CONTROLLER}
+
+
 @transaction.atomic
 def complete_onboarding(actor, worker_id):
     """Complete onboarding gate: checks all mandatory checklist tasks are completed or waived, confirms the worker,
     activates the user login, sets temporary password if needed, and syncs StaffProfile."""
     access.require(actor, 'hr.manage_onboarding')
     w = _lock(worker_id)
+    # security fix AUD-01: only a hire whose onboarding was started, and never an admin or finance head's login
+    if w.onboarding_status not in (OnboardingStatus.PENDING, OnboardingStatus.IN_PROGRESS):
+        raise ValueError('Onboarding has not been started for this person.')
+    # only a new hire's login, which has never signed in; any other switched-off login (or an admin/finance head's) goes
+    # back on through the Hospital Admin (final review: HR can set "onboarding started" itself, so status is not proof)
+    if w.user_id and not w.user.is_active and (w.user.role in PROTECTED_ROLES or w.user.last_login is not None):
+        raise PermissionError('This is not a new hire login: ask the Hospital Admin to switch it back on and reset the '
+                              'password on the Staff screen.')
     pending_mandatory = w.onboarding_tasks.filter(is_mandatory=True, status=OnboardingTaskStatus.PENDING).count()
     if pending_mandatory > 0:
         raise ValueError(f'Cannot complete onboarding: {pending_mandatory} mandatory task(s) are still pending.')
@@ -799,7 +814,8 @@ def complete_onboarding(actor, worker_id):
     w.save()
 
     _audit(actor, 'ONBOARDING_COMPLETED', w.id, worker=w.worker_code, login=w.user.email if w.user else None)
-    return w, temp_password
+    from apps.organization.staff_admin import shown_to   # Batch A Task 7: finance logins' passwords go via the HR Admin
+    return w, (shown_to(actor, w.user.role, temp_password) if w.user_id else temp_password)
 
 
 def onboarding_pipeline(user, q='', status=''):
@@ -3458,6 +3474,9 @@ def revoke_and_close_exit(actor, exit_id, data=None):
 
     if w.user:
         u = w.user
+        if u.role in (RoleType.SUPER_ADMIN, RoleType.HOSPITAL_ADMIN):   # security fix AUD-01
+            raise PermissionError("A Hospital Admin's login is switched off by another Hospital Admin on the Staff screen, "
+                                  "not through an HR exit.")
         u.is_active = False
         u.save(update_fields=['is_active'])
         StaffDepartmentAssignment.objects.filter(user=u).update(is_active=False)
@@ -5046,3 +5065,34 @@ def get_workforce_analytics(actor, department_id=None):
         }
     }
 
+
+
+# ---------------------------------------------------------------- Batch A Task 7: finance and payroll login passwords
+
+def _require_password_handover(actor):
+    from apps.organization.staff_admin import PASSWORD_HANDOVER_ROLES
+    if getattr(actor, 'role', None) not in PASSWORD_HANDOVER_ROLES:
+        raise PermissionError('Only the HR Admin or a Super Admin issues finance and payroll login passwords.')
+
+
+def finance_logins_waiting(actor):
+    """Finance and payroll logins that are switched on but have never signed in: their password still has to be issued."""
+    from apps.organization.staff_admin import FINANCE_LOGIN_ROLES
+    _require_password_handover(actor)
+    rows = User.objects.filter(role__in=FINANCE_LOGIN_ROLES, is_active=True, last_login__isnull=True).order_by('first_name', 'last_name')
+    return [{'id': str(u.id), 'name': u.get_full_name() or u.username, 'email': u.email, 'role': u.role,
+             'roleLabel': u.get_role_display()} for u in rows]
+
+
+@transaction.atomic
+def issue_finance_password(actor, user_id):
+    """A new temporary password for a finance or payroll login, shown once to the HR Admin (or Super Admin) to hand over."""
+    from apps.organization.staff_admin import FINANCE_LOGIN_ROLES, reset_password
+    _require_password_handover(actor)
+    u = User.objects.filter(id=user_id).first()
+    if not u or u.role not in FINANCE_LOGIN_ROLES:
+        raise ValueError('Only Payroll Officer, CFO and Finance Controller logins get their password here.')
+    _data, temp = reset_password(u.id, 'Temporary password issued by HR for hand-over', actor)
+    AuditLog.objects.create(action='FINANCE_PASSWORD_ISSUED', entity_name='User', entity_id=str(u.id), performed_by=actor,
+                            details={'department': 'HR', 'login': u.email or u.username, 'role': u.role})
+    return temp

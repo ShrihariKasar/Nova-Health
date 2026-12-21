@@ -1,4 +1,6 @@
 from rest_framework import status
+
+from apps.organization.staff_admin import FINANCE_LOGIN_ROLES
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
@@ -206,6 +208,8 @@ class OnboardingCompleteView(APIView):
         w, temp = _run(lambda: services.complete_onboarding(request.user, pk))
         data = _run(lambda: services.get_worker(request.user, pk))
         data['temporaryPassword'] = temp
+        if temp is None and w.user_id and w.user.role in FINANCE_LOGIN_ROLES:   # Batch A Task 7
+            data['passwordHandover'] = 'HR_ADMIN'
         return Response(data)
 
 
@@ -235,7 +239,10 @@ class JoiningRequestsView(APIView):
                                                           note=d.get('note', ''), initiate_onboarding=initiate,
                                                           department_code=d.get('departmentCode'), role=d.get('role'),
                                                           license_number=d.get('licenseNumber')))
-        return Response({'id': str(j.id), 'status': j.status, 'temporaryPassword': temp})
+        reply = {'id': str(j.id), 'status': j.status, 'temporaryPassword': temp}
+        if temp is None and j.role in FINANCE_LOGIN_ROLES and j.status == 'APPROVED':   # Batch A Task 7
+            reply['passwordHandover'] = 'HR_ADMIN'
+        return Response(reply)
 
 
 class SyncStaffProfilesView(APIView):
@@ -1060,3 +1067,20 @@ class WorkforceAnalyticsView(APIView):
         return Response(_run(lambda: services.get_workforce_analytics(request.user, department_id=department_id)))
 
 
+
+
+class FinanceLoginsView(APIView):
+    """GET /hr/finance-logins/: finance and payroll logins still waiting for their temporary password (HR Admin, Super
+    Admin). Batch A Task 7: the Hospital Admin never sees these passwords."""
+    permission_classes = [IsHospitalStaff]
+
+    def get(self, request):
+        return Response({'logins': _run(lambda: services.finance_logins_waiting(request.user))})
+
+
+class FinanceLoginPasswordView(APIView):
+    """POST /hr/finance-logins/<id>/issue-password/: a new temporary password, shown once to hand over."""
+    permission_classes = [IsHospitalStaff]
+
+    def post(self, request, pk):
+        return Response({'temporaryPassword': _run(lambda: services.issue_finance_password(request.user, pk))})

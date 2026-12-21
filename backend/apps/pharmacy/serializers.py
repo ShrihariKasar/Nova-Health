@@ -59,6 +59,15 @@ class PharmacyMedicineSerializer(serializers.ModelSerializer):
         model = PharmacyMedicine
         fields = '__all__'
 
+    # security fix AUD-10: prices are set when a medicine is created; afterwards they change only on the pricing screen
+    # (Pharmacy Admin, audited). A general edit keeps the current prices, so screens that send the whole record still work.
+    PRICE_FIELDS = ('unit_price', 'cost_price')
+
+    def update(self, instance, validated_data):
+        for field in self.PRICE_FIELDS:
+            validated_data.pop(field, None)
+        return super().update(instance, validated_data)
+
     def get_available_stock(self, obj):
         active_batches = obj.batches.filter(
             is_quarantined=False,

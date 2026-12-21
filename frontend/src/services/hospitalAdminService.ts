@@ -363,9 +363,10 @@ export const approvalsService = {
     const d = (await api.get('/organization/approvals')).data;
     return { rows: (d.rows || []).map(mapApproval), unavailable: d.unavailable || [], counts: d.counts };
   },
-  async decide(row: ApprovalRow, approve: boolean, note: string): Promise<{ temporaryPassword: string | null }> {
+  async decide(row: ApprovalRow, approve: boolean, note: string): Promise<{ temporaryPassword: string | null; passwordHandover?: string }> {
     const d = (await api.post('/organization/approvals', { kind: row.kind, id: row.id, approve, note })).data;
-    return { temporaryPassword: d.temporary_password || null };
+    // finance and payroll logins: the HR Admin issues the password (Batch A Task 7)
+    return { temporaryPassword: d.temporary_password || null, passwordHandover: d.passwordHandover };
   },
 };
 

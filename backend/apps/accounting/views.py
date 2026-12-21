@@ -257,7 +257,20 @@ class PeriodListView(APIView):
 # 3. Journal ViewSet
 # =============================================================================
 
-class JournalViewSet(viewsets.ModelViewSet):
+class NoGenericEdits:
+    """Security fix AUD-06: approval records change only through their own actions (decision, execute, post ...), which
+    keep maker-checker and the approval limits. A generic edit or delete would skip them, so both are refused."""
+    def _refuse(self, *args, **kwargs):
+        return Response({'error': "Not allowed: use the record's own action, which keeps the approval steps."},
+                        status=status.HTTP_405_METHOD_NOT_ALLOWED)
+
+    update = _refuse
+    partial_update = _refuse
+    destroy = _refuse
+
+
+
+class JournalViewSet(NoGenericEdits, viewsets.ModelViewSet):
     """Full lifecycle management for journal vouchers"""
     permission_classes = [IsAccountsStaffOrReadOnly]
     serializer_class = JournalSerializer
@@ -319,19 +332,7 @@ class JournalViewSet(viewsets.ModelViewSet):
         except AccountingDomainError as exc:
             return error_response(exc)
 
-    # F53: only a draft can change, and only by its maker; posted journals change by reversal
-    def _editable(self, request, journal):
-        if journal.status != JournalStatus.DRAFT:
-            return Response({'error': f'Journal is {journal.status}; only drafts can be changed. Use a reversal.'}, status=status.HTTP_409_CONFLICT)
-        if journal.maker_id != request.user.id:
-            return Response({'error': 'Only the maker can change a draft journal'}, status=status.HTTP_403_FORBIDDEN)
-        return None
-
-    def update(self, request, *args, **kwargs):
-        return self._editable(request, self.get_object()) or super().update(request, *args, **kwargs)
-
-    def destroy(self, request, *args, **kwargs):
-        return self._editable(request, self.get_object()) or super().destroy(request, *args, **kwargs)
+    # F53 + security fix AUD-06: journals are never edited in place; posted journals change by reversal (NoGenericEdits)
 
     @action(detail=True, methods=['post'])
     def submit(self, request, pk=None):
@@ -606,7 +607,7 @@ class FinancialEventViewSet(viewsets.ReadOnlyModelViewSet):
         return Response({'status': 'rejected_business', 'event_id': evt.event_id})
 
 
-class VendorBillViewSet(viewsets.ModelViewSet):
+class VendorBillViewSet(NoGenericEdits, viewsets.ModelViewSet):
     """Vendor bills entry, 3-way match, duplicate detection (Screen 1.4)"""
     permission_classes = [IsAccountsStaffOrReadOnly]
     serializer_class = VendorBillSerializer
@@ -741,7 +742,7 @@ class BankStatementImportView(APIView):
         return Response(out, status=status.HTTP_201_CREATED)
 
 
-class ReconciliationMatchViewSet(viewsets.ModelViewSet):
+class ReconciliationMatchViewSet(NoGenericEdits, viewsets.ModelViewSet):
     permission_classes = [IsAccountsStaffOrReadOnly]
     serializer_class = ReconciliationMatchSerializer
     queryset = ReconciliationMatch.objects.all().order_by('-created_at')
@@ -820,7 +821,7 @@ class ReconciliationMatchViewSet(viewsets.ModelViewSet):
         return Response({'status': match.status})
 
 
-class ReceivableViewSet(viewsets.ModelViewSet):
+class ReceivableViewSet(NoGenericEdits, viewsets.ModelViewSet):
     """Receivables ledger & aging buckets (Screen 1.7)"""
     permission_classes = [IsAccountsStaffOrReadOnly]
     serializer_class = ReceivableSerializer
@@ -870,7 +871,7 @@ class CollectionPipelineView(APIView):
         return Response(CollectionCaseSerializer(cases, many=True).data)
 
 
-class WriteOffRequestViewSet(viewsets.ModelViewSet):
+class WriteOffRequestViewSet(NoGenericEdits, viewsets.ModelViewSet):
     permission_classes = [IsAccountsStaffOrReadOnly]
     serializer_class = WriteOffRequestSerializer
     queryset = WriteOffRequest.objects.all().order_by('-created_at')
@@ -950,7 +951,7 @@ class WriteOffRequestViewSet(viewsets.ModelViewSet):
         return Response({'status': wo.status})
 
 
-class ExpenseRequestViewSet(viewsets.ModelViewSet):
+class ExpenseRequestViewSet(NoGenericEdits, viewsets.ModelViewSet):
     """Departmental expense requests (Screen 1.6)"""
     permission_classes = [IsAccountsStaffOrReadOnly]
     serializer_class = ExpenseRequestSerializer
@@ -994,7 +995,7 @@ class ExpenseRequestViewSet(viewsets.ModelViewSet):
         return Response({'message': 'Expense submitted', 'approval_request_id': str(app_req.id)})
 
 
-class GSTBatchViewSet(viewsets.ModelViewSet):
+class GSTBatchViewSet(NoGenericEdits, viewsets.ModelViewSet):
     """GST Preparation batches (Screen 1.9)"""
     permission_classes = [IsAccountsStaffOrReadOnly]
     serializer_class = GSTBatchSerializer
@@ -2411,7 +2412,7 @@ from .models import Refund, RefundStatus
 from .serializers import RefundSerializer
 from .services import BillingIntegrationService
 
-class RefundViewSet(viewsets.ModelViewSet):
+class RefundViewSet(NoGenericEdits, viewsets.ModelViewSet):
     """Refunds raised by Billing requiring Accounts maker-checker DoFA approval"""
     queryset = Refund.objects.all().order_by('-created_at')
     serializer_class = RefundSerializer
@@ -2595,7 +2596,7 @@ class AutoReversalAccrualView(APIView):
         return Response(res, status=status.HTTP_200_OK)
 
 
-class ConsultantShareBatchViewSet(viewsets.ModelViewSet):
+class ConsultantShareBatchViewSet(NoGenericEdits, viewsets.ModelViewSet):
     """Doctor and visiting consultant fee accrual batch management (Screen 1.4 / 3.4)"""
     permission_classes = [IsAccountsStaffOrReadOnly]
     serializer_class = ConsultantShareBatchSerializer

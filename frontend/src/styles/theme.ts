@@ -9,16 +9,17 @@ export interface UiPrefs {
 }
 
 export const UI_PREFS_KEY = 'hms.ui.prefs';
-const DEFAULTS: UiPrefs = { theme: 'v1', density: 'comfortable' };
+const DEFAULTS: UiPrefs = { theme: 'v2', density: 'comfortable' };
 
 type Storage = { getItem(key: string): string | null; setItem(key: string, value: string): void };
 
-/** Saved prefs, or the defaults when storage is empty, blocked or holds anything unknown. */
+/** Saved prefs, or the defaults when storage is empty, blocked or holds anything unknown. Since 18 Dec 2026 (old look
+ *  task 2) every user has the new look: a theme saved long ago is ignored; only density is a choice. */
 export function readUiPrefs(storage: Storage): UiPrefs {
   try {
     const raw = JSON.parse(storage.getItem(UI_PREFS_KEY) || '{}');
     return {
-      theme: raw.theme === 'v2' ? 'v2' : 'v1',
+      theme: 'v2',
       density: raw.density === 'compact' ? 'compact' : 'comfortable',
     };
   } catch {

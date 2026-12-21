@@ -144,16 +144,12 @@ assert(/onSwitch=\{/.test(ws8), 'switching Now / Later keeps the patient and doc
 assert(!/Register new patient/.test(read('src/pages/reception/RecTodayView.tsx')), 'Today card no longer has its own register button');
 
 /* ---------- step 9: the detail panel in the new look (shared by every list + detail screen) ---------- */
-look('v1');
-const dh1 = renderToStaticMarkup(h(prim.HmsDetailHeader, { title: 'Dr. Nikhil', subtitle: 'ENT', badge: h('span', null, 'Free') }));
-const ss1 = renderToStaticMarkup(h(prim.HmsStatStrip, { items: [{ label: 'Waiting', value: 0 }, { label: 'Fee', value: 'Rs. 600', note: 'Follow-up Rs. 600' }] }));
-const sec1 = renderToStaticMarkup(h(prim.HmsSection, { title: 'Waiting · 0' }, 'Nobody waiting'));
+// old look task 2 (18 Dec 2026): the old-look render and its check were removed — a browser can no longer choose it
 look('v2');
 const dh2 = renderToStaticMarkup(h(prim.HmsDetailHeader, { title: 'Dr. Nikhil', subtitle: 'ENT', badge: h('span', null, 'Free') }));
 const ss2 = renderToStaticMarkup(h(prim.HmsStatStrip, { items: [{ label: 'Waiting', value: 0 }, { label: 'Fee', value: 'Rs. 600', note: 'Follow-up Rs. 600' }] }));
 const sec2 = renderToStaticMarkup(h(prim.HmsSection, { title: 'Waiting · 0' }, 'Nobody waiting'));
 const ft2 = renderToStaticMarkup(h(prim.HmsDetailFooter, null, 'x'));
-assert(!dh1.includes('data-look="v2"') && !ss1.includes('data-look="v2"') && !sec1.includes('data-look="v2"'), 'old look: detail header, number strip and sections unchanged');
 assert(dh2.includes('data-look="v2"') && dh2.includes('var(--fs-xl)'), 'new look: bigger title in the detail header');
 assert(ss2.includes('data-look="v2"') && (ss2.match(/border:1px solid var\(--border-card\)/g) || []).length === 2 && !ss2.includes('text-transform:uppercase'), 'new look: numbers as small tiles with sentence-case labels');
 assert(sec2.includes('data-look="v2"') && !sec2.includes('text-transform:uppercase') && sec2.includes('aria-expanded="true"'), 'new look: section titles in sentence case, still collapsible');
@@ -175,9 +171,7 @@ const mdProps = (sel: string | null) => ({
   selectedKey: sel, onSelect: () => {}, detailLabel: 'Patient', emptyText: 'none', renderDetail: (k: string | null) => h('div', null, `detail ${k}`),
   layout: 'table' as const, tableHeaders: { title: 'Patient', metaLeft: 'Mobile', metaRight: 'Payer', badge: 'Status' },
 });
-look('v1');
-const t1 = renderToStaticMarkup(h(MD, mdProps('p:1')));
-assert(!t1.includes('<table') && t1.includes('role="listbox"'), 'old look: the same list + detail as before');
+// old look task 2 (18 Dec 2026): the old-look check here was removed — a browser can no longer choose the old look
 look('v2');
 const t2a = renderToStaticMarkup(h(MD, mdProps(null)));
 assert(t2a.includes('<table') && /PATIENT|Patient<\/th>/.test(t2a) && t2a.includes('>Mobile<') && t2a.includes('>Payer<') && t2a.includes('>Status<'), 'new look: a table with named columns');

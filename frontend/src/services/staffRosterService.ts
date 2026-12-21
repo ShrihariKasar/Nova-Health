@@ -109,9 +109,9 @@ export const staffRosterService = {
   /** Hospital Admin: every joining request, and the decision (approval returns the temporary password once). */
   joiningRequests: async (): Promise<JoiningRequest[]> => ((await api.get('/organization/joining-requests')).data || []).map(mapJoining),
   /** A self-asked request (source SELF) is approved with the department, role (and a doctor's licence) the Hospital Admin chooses. */
-  decideJoining: async (id: string, approve: boolean, note: string, choice?: SelfJoinPick): Promise<JoiningRequest & { temporaryPassword: string | null }> => {
+  decideJoining: async (id: string, approve: boolean, note: string, choice?: SelfJoinPick): Promise<JoiningRequest & { temporaryPassword: string | null; passwordHandover?: string }> => {
     const d = (await api.post('/organization/joining-requests', { id, approve, note, ...(choice ? { department_code: choice.departmentCode, role: choice.role, license_number: choice.licenseNumber.trim() } : {}) })).data;
-    return { ...mapJoining(d), temporaryPassword: d.temporary_password || null };
+    return { ...mapJoining(d), temporaryPassword: d.temporary_password || null, passwordHandover: d.passwordHandover };
   },
   updateProfile: async (department: string, staffId: string, fields: StaffProfileFields) =>
     (await api.post('/organization/roster/profile', { department, staff_id: staffId, fields })).data,

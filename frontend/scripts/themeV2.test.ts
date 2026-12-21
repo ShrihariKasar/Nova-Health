@@ -49,15 +49,19 @@ assert(compact['--fs-md'] === v1['--fs-md'], 'compact keeps the text size');
 // the switch: defaults, persistence, bad values
 const store = new Map<string, string>();
 const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
-assert(readUiPrefs(storage).theme === 'v1' && readUiPrefs(storage).density === 'comfortable', 'defaults: v1, comfortable');
+// old look task 2 (18 Dec 2026): the new look for every user — whatever a browser saved, the theme is v2
+assert(readUiPrefs(storage).theme === 'v2' && readUiPrefs(storage).density === 'comfortable', 'defaults: v2, comfortable');
 saveUiPrefs(storage, { theme: 'v2', density: 'compact' });
 assert(readUiPrefs(storage).theme === 'v2' && readUiPrefs(storage).density === 'compact', 'saved prefs are read back');
+store.set(UI_PREFS_KEY, '{"theme":"v1","density":"compact"}');
+assert(readUiPrefs(storage).theme === 'v2' && readUiPrefs(storage).density === 'compact', 'a browser that saved the old look gets the new look; density kept');
+assert(readUiPrefs({ getItem: () => '{"theme":"v1"}', setItem: () => undefined }).theme === 'v2', 'saved v1 reads as v2');
 store.set(UI_PREFS_KEY, '{"theme":"v9","density":"tiny"}');
-assert(readUiPrefs(storage).theme === 'v1' && readUiPrefs(storage).density === 'comfortable', 'unknown values fall back to defaults');
+assert(readUiPrefs(storage).theme === 'v2' && readUiPrefs(storage).density === 'comfortable', 'unknown values fall back to defaults');
 store.set(UI_PREFS_KEY, 'not json');
-assert(readUiPrefs(storage).theme === 'v1', 'broken storage falls back to v1');
+assert(readUiPrefs(storage).theme === 'v2', 'broken storage falls back to v2');
 const throwing = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
-assert(readUiPrefs(throwing).theme === 'v1', 'blocked storage falls back to v1');
+assert(readUiPrefs(throwing).theme === 'v2', 'blocked storage falls back to v2');
 const el = { dataset: {} as Record<string, string> };
 applyUiPrefs(el, { theme: 'v2', density: 'compact' });
 assert(el.dataset.theme === 'v2' && el.dataset.density === 'compact', 'applyUiPrefs sets data-theme and data-density');
@@ -75,7 +79,9 @@ assert(!/[?:] '\d+px' : '50%'|Icon \? '\d+px'/.test(kit), 'no fixed corner sizes
 // rows follow density; the switch is in the profile menu; prefs apply before the first paint
 assert(/padding: 'var\(--row-pad-y\) var\(--cell-pad-x\)'/.test(kit), 'HmsRow padding follows density');
 const shell = fs.readFileSync(path.join(root, 'src/components/hms/HmsShell.tsx'), 'utf-8');
-assert(/role="menuitemcheckbox"[\s\S]{0,200}aria-checked=\{prefs\.theme === 'v2'\}[\s\S]{0,300}setUiPref\(\{ theme:/.test(shell), 'profile menu has a "New look" switch');
+assert(!/setUiPref\(\{ theme:/.test(shell) && !/aria-checked=\{prefs\.theme/.test(shell), 'profile menu has no "New look" switch (one look for everyone)');
+const gallery = fs.readFileSync(path.join(root, 'src/pages/gallery/KitGallery.tsx'), 'utf-8');
+assert(!gallery.includes('New look (v2)') && !/setUiPref\(\{ theme/.test(gallery), 'UI gallery has no look toggle (kept for development)');
 assert(/role="menuitemcheckbox"[\s\S]{0,200}aria-checked=\{prefs\.density === 'compact'\}[\s\S]{0,300}setUiPref\(\{ density:/.test(shell), 'profile menu has a "Compact rows" switch');
 const main = fs.readFileSync(path.join(root, 'src/main.tsx'), 'utf-8');
 assert(/applyUiPrefs\(document\.documentElement, readUiPrefs\(window\.localStorage\)\)[\s\S]*createRoot/.test(main), 'main.tsx applies saved prefs before rendering');

@@ -18,3 +18,10 @@ services:
         generateValue: true
       - key: DEBUG
         value: "False"
+      # security item 1: with DEBUG off the server refuses to start without these (set them in the Render dashboard)
+      - key: HMS_ALLOWED_HOSTS
+        sync: false          # this API's own address, e.g. north-hospital-api.onrender.com
+      - key: HMS_CORS_ORIGINS
+        sync: false          # the app's https address(es), comma separated
+      - key: HMS_SSL_REDIRECT
+        value: "0"           # Render already serves https; its health check calls /api/v1/health without the https header

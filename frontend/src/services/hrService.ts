@@ -885,8 +885,14 @@ const joiningFromServer = (row: Record<string, unknown>): HrJoiningRequest => {
   return out as unknown as HrJoiningRequest;
 };
 
+/** Batch A Task 7: a finance or payroll login still waiting for its temporary password (issued by the HR Admin). */
+export interface FinanceLogin { id: string; name: string; email: string; role: string; roleLabel: string }
+
 export const hrService = {
   overview: async () => (await api.get<HrOverview>('/hr/overview/')).data,
+  financeLogins: async () => (await api.get<{ logins: FinanceLogin[] }>('/hr/finance-logins/')).data.logins,
+  issueFinancePassword: async (id: string) =>
+    (await api.post<{ temporaryPassword: string }>(`/hr/finance-logins/${id}/issue-password/`)).data.temporaryPassword,
   workers: async (params: Record<string, string>) => (await api.get<Worker[]>('/hr/workers/', { params })).data,
   worker: async (id: string) => (await api.get<Worker>(`/hr/workers/${id}/`)).data,
   create: async (body: Record<string, unknown>) => (await api.post<Worker>('/hr/workers/', body)).data,

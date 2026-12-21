@@ -51,6 +51,8 @@ class User(AbstractUser):
     # set when a Hospital Admin creates the login or resets its password: the user must choose their own password
     must_change_password = models.BooleanField(default=False)
     password_changed_at = models.DateTimeField(null=True, blank=True)
+    # set on sign-out and on an admin password reset: login tokens issued before it stop working (security item 1)
+    signed_out_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'users'

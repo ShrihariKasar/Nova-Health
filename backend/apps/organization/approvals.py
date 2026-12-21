@@ -323,7 +323,10 @@ def decide(user, kind, pk, approve, note='', department_code=None, role=None, li
             raise ValueError(str(e))
     elif kind == 'joining':
         from .roster import decide_joining
-        _, temp = decide_joining(user, pk, approve, note, department_code=department_code, role=role,
+        j, temp = decide_joining(user, pk, approve, note, department_code=department_code, role=role,
                                  license_number=license_number)
+        from .staff_admin import FINANCE_LOGIN_ROLES
+        if temp is None and approve and j.role in FINANCE_LOGIN_ROLES:   # Batch A Task 7: the HR Admin hands it over
+            return {'temporary_password': None, 'passwordHandover': 'HR_ADMIN'}
         return {'temporary_password': temp}
     return {}

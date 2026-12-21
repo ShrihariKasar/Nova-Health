@@ -11,9 +11,28 @@ load_dotenv(BASE_DIR / '.env')
 # Add apps directory to sys.path so apps can be discovered
 sys.path.insert(0, str(BASE_DIR / 'apps'))
 
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-north-hospital-enterprise-2026-key')
+_LOCAL_SECRET_KEY = 'django-insecure-north-hospital-enterprise-2026-key'   # local only: refused when DEBUG is off
 DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 't')
-ALLOWED_HOSTS = ['*']
+SECRET_KEY = os.getenv('SECRET_KEY') or _LOCAL_SECRET_KEY
+
+
+def _env_list(name):
+    return [v.strip() for v in os.getenv(name, '').split(',') if v.strip()]
+
+
+# Security item 1: a live server (DEBUG off) must be told its own address and the app's address, and must have a private
+# secret key; it refuses to start otherwise. Local (DEBUG on) keeps the open settings below.
+if DEBUG:
+    ALLOWED_HOSTS = ['*']
+else:
+    from django.core.exceptions import ImproperlyConfigured
+    if SECRET_KEY == _LOCAL_SECRET_KEY:
+        raise ImproperlyConfigured('SECRET_KEY must be set to a private value when DEBUG is off.')
+    ALLOWED_HOSTS = _env_list('HMS_ALLOWED_HOSTS')
+    if not ALLOWED_HOSTS:
+        raise ImproperlyConfigured("HMS_ALLOWED_HOSTS must list this server's address when DEBUG is off.")
+    if not _env_list('HMS_CORS_ORIGINS'):
+        raise ImproperlyConfigured("HMS_CORS_ORIGINS must list the app's https address when DEBUG is off.")
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -179,8 +198,21 @@ STORAGES = {'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestSta
             'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'}}
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# CORS
-CORS_ALLOW_ALL_ORIGINS = True
+# CORS: any site locally; a live server answers only the app's own addresses (HMS_CORS_ORIGINS)
+CORS_ALLOW_ALL_ORIGINS = DEBUG
+if not DEBUG:
+    CORS_ALLOWED_ORIGINS = _env_list('HMS_CORS_ORIGINS')
+    CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+    # https only: behind the host's proxy, its X-Forwarded-Proto header says the visit was https
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = os.getenv('HMS_SSL_REDIRECT', '1') != '0'   # 0 only if the host's health check uses plain http
+    SECURE_HSTS_SECONDS = 31536000            # browsers use https for this site for a year
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    X_FRAME_OPTIONS = 'DENY'                  # no other site may show these pages inside its own
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = 'same-origin'
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = [
     'accept',
@@ -202,10 +234,10 @@ APPEND_SLASH = False
 # REST Framework
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'apps.accounts.authentication.SessionAwareJWTAuthentication',   # security item 1: signed-out tokens refused
     ),
     'DEFAULT_PERMISSION_CLASSES': (
-        'rest_framework.permissions.AllowAny',
+        'rest_framework.permissions.IsAuthenticated',   # security item 1: closed by default; public views say AllowAny themselves
     ),
     'DEFAULT_PAGINATION_CLASS': None,
     'EXCEPTION_HANDLER': 'apps.billing.exceptions.billing_exception_handler',
@@ -213,7 +245,7 @@ REST_FRAMEWORK = {
 
 # SimpleJWT
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
+    'ACCESS_TOKEN_LIFETIME': timedelta(hours=12),   # one shift (security item 1)
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'ROTATE_REFRESH_TOKENS': False,
     'BLACKLIST_AFTER_ROTATION': False,

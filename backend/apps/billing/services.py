@@ -3720,6 +3720,7 @@ class ChargeOriginService:
     """F58: a department charge must come from that department's order or service record. A charge with no order is
     an exception: it needs a reason, waits for a billing supervisor (not the requester) and is audited."""
     MIN_REASON = 10
+    WITH_ORDERS = ('LAB', 'PHARMACY', 'OPD', 'IPD')
 
     @staticmethod
     def _find(model, ref, *fields):
@@ -3736,8 +3737,8 @@ class ChargeOriginService:
 
     @classmethod
     def resolve(cls, department, ref):
-        """The order or record behind `ref` for this department; None if it can't be found. Unknown departments
-        have no resolver, so any non-empty reference is accepted for them."""
+        """The order or record behind `ref` for this department; None if it can't be found or the department has no
+        orders to check (then the charge goes in as a manual charge for supervisor approval)."""
         dept = (department or '').upper()
         if dept == 'LAB':
             from apps.lab.models import LabOrder
@@ -3752,13 +3753,16 @@ class ChargeOriginService:
         if dept == 'IPD':
             from apps.ipd.models import InpatientAdmission
             return cls._find(InpatientAdmission, ref, 'admission_number')
-        return True
+        return None   # security fix AUD-08: no orders to check here; it is a manual charge for supervisor approval
 
     @classmethod
     def check(cls, department, ref, service_code='', patient=None):
         """Validate a charge that names its source. Raises ValueError for a missing or cancelled order, another
         patient's order or a duplicate. Returns the source record."""
         src = cls.resolve(department, ref)
+        if src is None and (department or '').upper() not in cls.WITH_ORDERS:
+            raise ValueError(f'{department} charges have no order to check: enter it at the billing counter as a manual charge '
+                             'for supervisor approval.')
         if src is None:
             raise ValueError(f'No {department} order or record {ref}: a department charge must come from a real order.')
         if src is not True:
@@ -7173,6 +7177,8 @@ class IPDRunningLedgerService:
             entry_date = datetime.strptime(entry_date, '%Y-%m-%d').date()
 
         amt = Decimal(str(amount))
+        if amt < 0:   # security fix AUD-09: credits go through a refund or credit note
+            raise ValueError('Enter an amount above zero. Credits go through a refund or credit note.')
         qty = int(quantity) if quantity else 1
         u_price = Decimal(str(unit_price)) if unit_price is not None else amt / qty
 

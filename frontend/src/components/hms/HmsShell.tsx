@@ -3,7 +3,7 @@
 // the global keyboard layer. Department workspaces pass their own navigation and content.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Building2, Calendar, Check, ChevronDown, Rows3, Sparkles, KeyRound, LogOut, ShieldCheck, User as UserIcon, X } from 'lucide-react';
+import { Building2, Calendar, Check, ChevronDown, Rows3, KeyRound, LogOut, ShieldCheck, User as UserIcon, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { T } from '../../styles/tokens';
 import { readUiPrefs, setUiPref } from '../../styles/theme';
@@ -285,13 +285,6 @@ export const HmsShell: React.FC<HmsShellProps> = ({
                     </button>
                   </div>
                   <div style={{ borderTop: '1px solid var(--border-card)', padding: '6px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <button type="button" role="menuitemcheckbox" className="hms-menu-item" aria-checked={prefs.theme === 'v2'}
-                      title="Preview the redesigned look on every screen. Only you see it."
-                      onClick={() => setUiPref({ theme: prefs.theme === 'v2' ? 'v1' : 'v2' })} style={menuItemStyle}>
-                      <Sparkles size={16} style={{ color: T['text-muted'] }} />
-                      <span style={{ flex: 1 }}>New look (preview)</span>
-                      {prefs.theme === 'v2' && <Check size={16} style={{ color: T.primary }} />}
-                    </button>
                     <button type="button" role="menuitemcheckbox" className="hms-menu-item" aria-checked={prefs.density === 'compact'}
                       title="Shorter rows and controls for long lists"
                       onClick={() => setUiPref({ density: prefs.density === 'compact' ? 'comfortable' : 'compact' })} style={menuItemStyle}>

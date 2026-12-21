@@ -4,6 +4,8 @@ from . import views
 
 urlpatterns = [
     path('overview/', views.OverviewView.as_view(), name='hr-overview'),
+    path('finance-logins/', views.FinanceLoginsView.as_view(), name='hr-finance-logins'),
+    path('finance-logins/<uuid:pk>/issue-password/', views.FinanceLoginPasswordView.as_view(), name='hr-finance-login-password'),
     path('workers/', views.WorkersView.as_view(), name='hr-workers'),
     path('workers/<uuid:pk>/', views.WorkerDetailView.as_view(), name='hr-worker'),
     path('workers/<uuid:pk>/identity/', views.IdentityView.as_view(), name='hr-identity'),

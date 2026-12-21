@@ -38,7 +38,9 @@ const DecideDialog: React.FC<{ j: JoiningRequest; approve: boolean; onClose: () 
       const r = await staffRosterService.decideJoining(j.id, approve, note.trim(), choose ? pick : undefined);
       if (approve) {
         setTemp(r.temporaryPassword);
-        onDone(`${j.name}'s login created and posted to ${choose ? deptName : j.departmentName}.`);
+        onDone(`${j.name}'s login created and posted to ${choose ? deptName : j.departmentName}.`
+          + (r.passwordHandover ? " The HR Admin issues this person's temporary password (finance and payroll logins). Ask the HR Admin to hand it over." : ''));
+        if (!r.temporaryPassword) onClose();
       } else {
         onDone(`Request for ${j.name} rejected.`);
         onClose();

@@ -52,6 +52,7 @@ class JournalSerializer(serializers.ModelSerializer):
     class Meta:
         model = Journal
         fields = '__all__'
+        read_only_fields = ['status', 'maker', 'posted_at', 'posted_by', 'reversal_of_journal']   # security fix AUD-06: set by the approval steps, never by the caller
 
     def get_maker_name(self, obj):
         if obj.maker:
@@ -145,6 +146,7 @@ class ReceivableSerializer(serializers.ModelSerializer):
     class Meta:
         model = Receivable
         fields = '__all__'
+        read_only_fields = ['settled_amount', 'status', 'last_followup_at']   # security fix AUD-06: set by the approval steps, never by the caller
 
 class ReceiptSerializer(serializers.ModelSerializer):
     class Meta:
@@ -185,6 +187,7 @@ class VendorBillSerializer(serializers.ModelSerializer):
     class Meta:
         model = VendorBill
         fields = '__all__'
+        read_only_fields = ['status', 'maker', 'journal']   # security fix AUD-06: set by the approval steps, never by the caller
 
 class BankTransactionSerializer(serializers.ModelSerializer):
     class Meta:
@@ -197,6 +200,7 @@ class ReconciliationMatchSerializer(serializers.ModelSerializer):
     class Meta:
         model = ReconciliationMatch
         fields = '__all__'
+        read_only_fields = ['proposed_by', 'status', 'reviewed_by']   # security fix AUD-06: set by the approval steps, never by the caller
 
 class ExpenseRequestSerializer(serializers.ModelSerializer):
     maker_name = serializers.CharField(source='maker.username', read_only=True)
@@ -205,6 +209,7 @@ class ExpenseRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = ExpenseRequest
         fields = '__all__'
+        read_only_fields = ['status', 'maker', 'approval_request']   # security fix AUD-06: set by the approval steps, never by the caller
 
 class GSTBatchLineSerializer(serializers.ModelSerializer):
     class Meta:
@@ -231,6 +236,7 @@ class GSTBatchSerializer(serializers.ModelSerializer):
     class Meta:
         model = GSTBatch
         fields = '__all__'
+        read_only_fields = ['status', 'prepared_by', 'reviewed_by', 'reviewed_by_manager']   # security fix AUD-06: set by the approval steps, never by the caller
 
 
 class WriteOffRequestSerializer(serializers.ModelSerializer):
@@ -240,6 +246,7 @@ class WriteOffRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = WriteOffRequest
         fields = '__all__'
+        read_only_fields = ['status', 'approval_request', 'journal']   # security fix AUD-06: set by the approval steps, never by the caller
 
 
 class DailyCloseRunSerializer(serializers.ModelSerializer):
@@ -482,6 +489,7 @@ class RefundSerializer(serializers.ModelSerializer):
     class Meta:
         model = Refund
         fields = '__all__'
+        read_only_fields = ['status', 'approval_request', 'journal', 'maker', 'approved_by', 'approved_at', 'paid_at']   # security fix AUD-06: set by the approval steps, never by the caller
 
 
 class EventMappingSerializer(serializers.ModelSerializer):
@@ -508,6 +516,7 @@ class ConsultantShareBatchSerializer(serializers.ModelSerializer):
     class Meta:
         model = ConsultantShareBatch
         fields = '__all__'
+        read_only_fields = ['status', 'approval_request', 'journal', 'created_by']   # security fix AUD-06: set by the approval steps, never by the caller
 
 
 class OTImplantUsageRegisterSerializer(serializers.ModelSerializer):

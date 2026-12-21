@@ -1,13 +1,12 @@
 import React from 'react';
-import { ClientOr } from './pages/setup/ClientOr';
 import { ClientMyProfilePage } from './pages/setup/ClientMyProfilePage';
-import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CurrencyProvider } from './config/currency';
 import { ServerCurrencySync } from './config/ServerCurrencySync';
 import { BrowserDataMove } from './config/BrowserDataMove';
-import { AppLayout } from './components/layout/AppLayout';
+import { AccessRestrictedPage, PatientPortalNotice } from './pages/auth/AccessRestrictedPage';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 
 import { LoginGate } from './pages/auth/LoginGate';
@@ -54,10 +53,8 @@ const IpdPatientPage = lazyPage(() => import('./pages/ipd/IpdPatientPage'), 'Ipd
 const EmergencyWorkspace = lazyPage(() => import('./pages/emergency/EmergencyWorkspace'), 'EmergencyWorkspace');
 const BillingDepartmentContainer = lazyPage(() => import('./pages/billing/BillingDepartmentContainer'), 'BillingDepartmentContainer');
 const AccountsDepartmentContainer = lazyPage(() => import('./pages/accounts/AccountsDepartmentContainer'), 'AccountsDepartmentContainer');
-const PatientDashboard = lazyPage(() => import('./pages/patient/PatientDashboard'), 'PatientDashboard');
 const DepartmentWorkspaceContainer = lazyPage(() => import('./pages/department/DepartmentWorkspaceContainer'), 'DepartmentWorkspaceContainer');
 const UnifiedPharmacistWorkspace = lazyPage(() => import('./pages/pharmacy/pharmacist/UnifiedPharmacistWorkspace'), 'UnifiedPharmacistWorkspace');
-const MyProfilePage = lazyPage(() => import('./pages/profile/MyProfilePage'), 'MyProfilePage');
 
 const queryClient = new QueryClient();
 
@@ -276,55 +273,20 @@ export function App() {
 
             {/* Dedicated Staff Profile Page: Accessible to all authenticated HMS staff */}
             <Route element={<ProtectedRoute />}>
-              <Route path="/profile" element={<ClientOr client={<ClientMyProfilePage />} demo={<MyProfilePage />} />} />
+              <Route path="/profile" element={<ClientMyProfilePage />} />
             </Route>
 
-            {/* Authenticated Role Workspaces Wrapped in Unified AppLayout */}
-            <Route
-              path="/*"
-              element={
-                <AppLayout>
-                  <Routes>
-                    <Route path="/" element={<RoleHomeRedirect />} />
-                    
-
-
-
-
-
-                    {/* 6. Lab Technician & Pathologist Workstation */}
-                    <Route element={<ProtectedRoute allowedRoles={[RoleType.LAB_TECH, RoleType.PATHOLOGIST, RoleType.SUPER_ADMIN, RoleType.HOSPITAL_ADMIN]} />}>
-                      <Route path="/lab" element={<LabDashboard />} />
-                    </Route>
-
-                    {/* 10. Patient Companion Portal */}
-                    <Route element={<ProtectedRoute allowedRoles={[RoleType.PATIENT, RoleType.SUPER_ADMIN, RoleType.HOSPITAL_ADMIN]} />}>
-                      <Route path="/patient" element={<ClientOr demo={<PatientDashboard />} client={<div style={{ maxWidth: 560, margin: '80px auto', padding: 24, fontFamily: 'Inter, sans-serif', color: '#111827' }}><h1 style={{ fontSize: 22 }}>Patient portal</h1><p style={{ color: '#4b5563' }}>The patient portal is not available yet for this hospital.</p></div>} />} />
-                    </Route>
-
-                    {/* Unauthorized Access Notice */}
-                    <Route
-                      path="/unauthorized"
-                      element={
-                        <div style={{ padding: '3rem', textAlign: 'center' }}>
-                          <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--secondary)', marginBottom: '0.5rem' }}>
-                            Access Restricted
-                          </h2>
-                          <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>
-                            Your active role does not have permission to access this departmental workspace.
-                          </p>
-                          {/* a link, never an automatic redirect: if home is refused too, a redirect here loops forever */}
-                          <Link to="/" style={{ color: 'var(--primary)', fontWeight: 600 }}>Back to my workspace</Link>
-                        </div>
-                      }
-                    />
-
-                    {/* Catch-all fallback */}
-                    <Route path="*" element={<RoleHomeRedirect />} />
-                  </Routes>
-                </AppLayout>
-              }
-            />
+            {/* Outside any department (old look task 3, 18 Dec 2026): no old frame any more — home, /lab and unknown
+                addresses send you to your workspace; the two notice pages are full new-look pages with their own way out */}
+            <Route path="/" element={<RoleHomeRedirect />} />
+            <Route element={<ProtectedRoute allowedRoles={[RoleType.LAB_TECH, RoleType.PATHOLOGIST, RoleType.SUPER_ADMIN, RoleType.HOSPITAL_ADMIN]} />}>
+              <Route path="/lab" element={<LabDashboard />} />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={[RoleType.PATIENT, RoleType.SUPER_ADMIN, RoleType.HOSPITAL_ADMIN]} />}>
+              <Route path="/patient" element={<PatientPortalNotice />} />
+            </Route>
+            <Route path="/unauthorized" element={<AccessRestrictedPage />} />
+            <Route path="*" element={<RoleHomeRedirect />} />
           </Routes>
           </React.Suspense>
         </BrowserRouter>

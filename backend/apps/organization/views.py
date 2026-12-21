@@ -169,7 +169,7 @@ class AdminOverviewView(APIView):
 
 def _staff_call(fn, *args, created=False):
     from django.core.exceptions import ObjectDoesNotExist
-    from .staff_admin import StaffError
+    from .staff_admin import FINANCE_LOGIN_ROLES, StaffError
     try:
         result = fn(*args)
     except StaffError as e:
@@ -180,7 +180,10 @@ def _staff_call(fn, *args, created=False):
         return Response({'error': 'Staff login not found.'}, status=status.HTTP_404_NOT_FOUND)
     if isinstance(result, tuple):  # (staff, temporary password) — the password is shown once and never stored
         staff, temp = result
-        return Response({'staff': staff, 'temporaryPassword': temp}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+        reply = {'staff': staff, 'temporaryPassword': temp}
+        if temp is None and staff.get('role') in FINANCE_LOGIN_ROLES:   # Batch A Task 7: HR Admin hands it over
+            reply['passwordHandover'] = 'HR_ADMIN'
+        return Response(reply, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
     return Response({'staff': result})
 
 

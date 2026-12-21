@@ -777,7 +777,8 @@ const PasswordDialog: React.FC<{ staff: StaffLogin; password: string; isNew: boo
   return (
     <HmsModal
       title={isNew ? 'Login created' : 'Password reset'}
-      description="This temporary password is shown only once. Give it to the person directly; they must change it at their first sign-in."
+      description={password ? 'This temporary password is shown only once. Give it to the person directly; they must change it at their first sign-in.'
+        : "The HR Admin issues this person's temporary password (finance and payroll logins). Ask the HR Admin to hand it over."}
       onClose={onClose}
       width={480}
       footer={<HmsButton onClick={onClose}>Done</HmsButton>}
@@ -785,7 +786,7 @@ const PasswordDialog: React.FC<{ staff: StaffLogin; password: string; isNew: boo
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <HmsRow label="Name" value={staff.name} />
         <HmsRow label="Sign in with" value={staff.email || staff.username} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {password && <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <code style={{ flex: 1, fontSize: '18px', fontWeight: 700, letterSpacing: '0.04em', padding: '10px 14px', background: '#F8FAFC', border: '1px solid #E5E7EB', borderRadius: '10px' }}>
             {password}
           </code>
@@ -798,7 +799,7 @@ const PasswordDialog: React.FC<{ staff: StaffLogin; password: string; isNew: boo
           >
             {copied ? 'Copied' : 'Copy'}
           </HmsButton>
-        </div>
+        </div>}
       </div>
     </HmsModal>
   );

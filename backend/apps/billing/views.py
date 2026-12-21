@@ -11,7 +11,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from django.utils import timezone
 from django.db.models import Q
 from .models import (
-    Invoice, InvoiceItem, Payment,
+    Invoice, Payment,
     BillingCounter, CounterShift, PatientDeposit,
     RefundRequest, TariffMaster, ServicePackage,
     CorporateAccount, FinancialDischargeClearance,
@@ -52,7 +52,7 @@ from .services import (
     TariffPricingService, BillingCoreService, CounterClosingService,
     RefundWorkflowService, DepositRefundService, DepartmentChargeIntegrationService,
     CashierWorkspaceService, DiscountApprovalRequired,
-    CounterShiftControlService, NoActiveShift, next_document_number,
+    CounterShiftControlService, NoActiveShift,
     SupervisorGovernanceService, TariffGovernanceService, PackageGovernanceService, MarkupScheduleService,
     BillingAdminGovernanceService,
     TPACorporateBillingService, CorporateCreditLimitExceeded,
@@ -100,13 +100,17 @@ class InvoiceListCreateView(APIView):
     def post(self, request):
         data = request.data
         patient_id = data.get('patientId') or data.get('patient')
-        patient = Patient.objects.filter(id=patient_id).first() if patient_id else Patient.objects.first()
+        patient = Patient.objects.filter(id=patient_id).first() if patient_id else None
+        if patient is None:   # security fix AUD-07: never a stand-in patient
+            return Response({'error': 'Choose the patient for this invoice.'}, status=status.HTTP_400_BAD_REQUEST)
+        charge_ids = data.get('charge_ids') or data.get('chargeIds')
+        if not charge_ids:   # security fix AUD-07: totals typed in the browser are never billed
+            return Response({'error': "Create the invoice from the patient's charges."}, status=status.HTTP_400_BAD_REQUEST)
         try:
             shift = _acting_shift(request)
         except NoActiveShift as nas:
             return _no_shift_response(nas)
 
-        charge_ids = data.get('charge_ids') or data.get('chargeIds')
         if charge_ids:
             try:
                 # Phase 3: discretionary discount guard (cashier ceiling 5%)
@@ -127,7 +131,7 @@ class InvoiceListCreateView(APIView):
                     shift=shift,
                     discount=Decimal(str(guard['discount_amount'])),
                     discount_reason=data.get('discount_reason', ''),
-                    advance_deducted=Decimal(str(data.get('advanceDeducted', 0.0))),
+                    advance_deducted=Decimal('0.00'),   # AUD-07: deposits are applied at settlement, never from the browser
                     category=data.get('category'),
                     encounter_type=data.get('encounter_type', 'OPD')
                 )
@@ -137,60 +141,6 @@ class InvoiceListCreateView(APIView):
                 return _approval_required_response(dar)
             except ValueError as ve:
                 return Response({'error': str(ve)}, status=status.HTTP_400_BAD_REQUEST)
-
-        today = timezone.localtime().strftime('%Y-%m-%d')
-        inv_num = next_document_number('INV')
-
-        subtotal = Decimal(str(data.get('subtotal', 0.0)))
-        discount = Decimal(str(data.get('discount', 0.0)))
-        tax = Decimal(str(data.get('tax', 0.0)))
-        advance = Decimal(str(data.get('advanceDeducted', 0.0)))
-        total = Decimal(str(data.get('total', subtotal - discount + tax - advance)))
-        paid = Decimal(str(data.get('paid', 0.0)))
-        balance = total - paid
-        inv_status = 'PAID' if balance <= 0 else ('PARTIALLY_PAID' if paid > 0 else 'UNPAID')
-
-        invoice = Invoice.objects.create(
-            invoice_number=inv_num,
-            patient=patient,
-            category=data.get('category', 'OPD'),
-            encounter_type=data.get('encounter_type', data.get('category', 'OPD')),
-            date=today,
-            subtotal=subtotal,
-            discount=discount,
-            tax=tax,
-            advance_deducted=advance,
-            total=total,
-            paid=paid,
-            balance=balance,
-            status=inv_status,
-            settlement_mode=data.get('settlement_mode'),
-            token_slip_number=data.get('token_slip_number'),
-            tpa_claim_reference=data.get('tpa_claim_reference'),
-            corporate_reference=data.get('corporate_reference'),
-            discount_reason=data.get('discount_reason', ''),
-            cashier=request.user if request.user.is_authenticated else None
-        )
-
-        items_data = data.get('items', [])
-        for item in items_data:
-            InvoiceItem.objects.create(
-                invoice=invoice,
-                source=item.get('source', 'Consultation'),
-                department=item.get('department', 'GENERAL'),
-                service_code=item.get('service_code', ''),
-                description=item.get('description', 'Service Charge'),
-                qty=int(item.get('qty', 1)),
-                unit_price=Decimal(str(item.get('unitPrice') or item.get('unit_price', 0.0))),
-                discount_percent=Decimal(str(item.get('discount_percent', 0.0))),
-                discount_amount=Decimal(str(item.get('discount_amount', 0.0))),
-                tax_rate=Decimal(str(item.get('tax_rate', 0.0))),
-                tax_amount=Decimal(str(item.get('tax_amount', 0.0))),
-                total=Decimal(str(item.get('total', 0.0))),
-                source_reference_id=item.get('source_reference_id')
-            )
-
-        return Response(InvoiceSerializer(invoice).data, status=status.HTTP_201_CREATED)
 
 class InvoiceDetailView(APIView):
     permission_classes = [IsBillingStaffOrReadOnly]
@@ -904,15 +854,24 @@ class BillableChargeItemListCreateView(APIView):
         if not patient:
             return Response({'error': 'Valid patient ID or UHID is required'}, status=status.HTTP_400_BAD_REQUEST)
 
-        unit_price = Decimal(str(data.get('unit_price') or data.get('unitPrice', 0.0)))
-        qty = int(data.get('quantity') or data.get('qty', 1))
-        discount_amount = Decimal(str(data.get('discount_amount') or data.get('discountAmount', 0.0)))
-        tax_rate = Decimal(str(data.get('tax_rate') or data.get('taxRate', 0.0)))
+        try:
+            unit_price = Decimal(str(data.get('unit_price', data.get('unitPrice', 0)) or 0))
+            qty = int(data.get('quantity', data.get('qty', 1)))
+            discount_amount = Decimal(str(data.get('discount_amount', data.get('discountAmount', 0)) or 0))
+            tax_rate = Decimal(str(data.get('tax_rate') or data.get('taxRate', 0.0)))
+        except (ValueError, ArithmeticError):
+            return Response({'error': 'Enter a whole quantity and a price.'}, status=status.HTTP_400_BAD_REQUEST)
+        # security fix AUD-08 (final review): quantity and price above zero, no discount on a single charge (discounts go
+        # through the cashier's discount approval on the invoice), and the total is worked out here, never taken as sent
+        if qty < 1 or unit_price <= 0:
+            return Response({'error': 'Enter a quantity of 1 or more and a price above zero.'}, status=status.HTTP_400_BAD_REQUEST)
+        if discount_amount:
+            return Response({'error': "Discounts are given on the invoice, through the cashier's discount approval."},
+                            status=status.HTTP_400_BAD_REQUEST)
 
-        line_base = unit_price * qty
-        line_sub = max(Decimal('0.00'), line_base - discount_amount)
+        line_sub = unit_price * qty
         tax_amount = (line_sub * tax_rate / Decimal('100.00')).quantize(Decimal('0.01'))
-        total_amount = Decimal(str(data.get('total_amount') or data.get('totalAmount') or (line_sub + tax_amount)))
+        total_amount = line_sub + tax_amount
 
         # F58: normal charges come from a department order; one without an order waits for a supervisor
         dept = (data.get('department') or 'GENERAL').upper()
@@ -1229,6 +1188,21 @@ class DepartmentChargeEmitView(APIView):
                 ChargeOriginService.check(source_dept, str(encounter_id), raw.get('service_code') or raw.get('serviceCode', ''), patient)
         except ValueError as exc:
             return Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        # security fix AUD-08: a priced charge needs a quantity and price above zero and carries no discount (discounts go
+        # through the cashier's discount approval on the invoice)
+        for raw in items_data:
+            try:
+                q = int(raw.get('quantity', raw.get('qty', 1)))
+                p = Decimal(str(raw.get('unit_price', raw.get('unitPrice', 0)) or 0))
+                d = Decimal(str(raw.get('discount_amount', raw.get('discountAmount', 0)) or 0))
+            except (ValueError, ArithmeticError):
+                return Response({'error': 'Enter a whole quantity and a price.'}, status=status.HTTP_400_BAD_REQUEST)
+            if q < 1 or p <= 0:
+                return Response({'error': 'Enter a quantity of 1 or more and a price above zero.'}, status=status.HTTP_400_BAD_REQUEST)
+            if d:
+                return Response({'error': "Discounts are given on the invoice, through the cashier's discount approval."},
+                                status=status.HTTP_400_BAD_REQUEST)
 
         created_items = []
         for raw in items_data:
@@ -2486,14 +2460,21 @@ class IPDRunningChargeAddView(APIView):
     def post(self, request, pk):
         data = request.data
         try:
+            # security fix AUD-09: a positive amount, worked out here from quantity x price when a price is given
+            qty = int(data.get('quantity', 1))
+            unit_price = Decimal(str(data.get('unit_price'))) if data.get('unit_price') is not None else None
+            amount = (unit_price * qty) if unit_price is not None else Decimal(str(data.get('amount', 0)))
+            if qty < 1 or amount <= 0 or (unit_price is not None and unit_price <= 0):
+                return Response({'error': 'Enter an amount above zero. Credits go through a refund or credit note.'},
+                                status=status.HTTP_400_BAD_REQUEST)
             entry = IPDRunningLedgerService.add_running_charge(
                 admission_id_or_number=pk,
                 item_type=data.get('item_type', 'OT_PROCEDURE'),
                 description=data.get('description', ''),
-                amount=Decimal(str(data.get('amount', 0))),
+                amount=amount,
                 service_code=data.get('service_code', ''),
-                quantity=int(data.get('quantity', 1)),
-                unit_price=Decimal(str(data.get('unit_price'))) if data.get('unit_price') is not None else None,
+                quantity=qty,
+                unit_price=unit_price,
                 entry_date=data.get('date'),
                 user=request.user
             )

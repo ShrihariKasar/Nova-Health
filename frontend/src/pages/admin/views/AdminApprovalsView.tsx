@@ -32,7 +32,7 @@ const DecideDialog: React.FC<{ row: ApprovalRow; approve: boolean; onClose: () =
     setError('');
     try {
       const r = await approvalsService.decide(row, approve, note.trim());
-      onDone(`${row.kindLabel} ${row.number} ${approve ? 'approved' : 'rejected'}.`);
+      onDone(`${row.kindLabel} ${row.number} ${approve ? 'approved' : 'rejected'}.` + (r.passwordHandover ? " The HR Admin issues this person's temporary password (finance and payroll logins). Ask the HR Admin to hand it over." : ''));
       if (r.temporaryPassword) setTemp(r.temporaryPassword);
       else onClose();
     } catch (e) {

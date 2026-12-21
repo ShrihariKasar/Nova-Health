@@ -82,8 +82,10 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
     setIsSubmitting(true);
     // The server checks the current password and the password rules; nothing is "simulated" any more.
     api
-      .post('/auth/change-password', { currentPassword, newPassword })
-      .then(() => {
+      .post<{ accessToken?: string }>('/auth/change-password', { currentPassword, newPassword })
+      .then((res) => {
+        // the change signs this login out everywhere; the server sends this tab a new token so it stays signed in
+        if (typeof res.data?.accessToken === 'string') localStorage.setItem('token', res.data.accessToken);
         setIsSuccess(true);
         updateUser({ mustChangePassword: false });
         if (onSuccess) onSuccess();

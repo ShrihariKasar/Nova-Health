@@ -6,12 +6,13 @@ from .models import RoleType, User
 class OpenEndpointsClosedTests(APITestCase):
     """F28: hospital records needed no login, and public sign-up could pick any role (e.g. Hospital Admin)."""
 
-    def test_public_signup_is_patient_only(self):
-        r = self.client.post('/api/v1/auth/register', {
-            'username': 'f28_intruder', 'email': 'f28@x.com', 'password': 'Password123!', 'firstName': 'A', 'lastName': 'B',
-            'role': 'HOSPITAL_ADMIN'}, format='json')
-        self.assertIn(r.status_code, (200, 201))
-        self.assertEqual(User.objects.get(username='f28_intruder').role, RoleType.PATIENT)
+    def test_public_signup_is_closed(self):
+        # security item 1: the unused public patient sign-up route is gone (it let anyone create a login). Checked by
+        # resolving the address: Django's own "page not found" page cannot render in tests on this Python version.
+        from django.urls import Resolver404, resolve
+        for path in ('/api/v1/auth/register', '/api/v1/auth/register/'):
+            with self.assertRaises(Resolver404, msg=path):
+                resolve(path)
 
     def test_hospital_records_need_a_staff_login(self):
         patient = User.objects.create_user(username='f28_pt', password='x', role=RoleType.PATIENT)
